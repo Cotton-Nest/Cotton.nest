@@ -8,6 +8,7 @@ import {
   parseIstDateTimeToMs,
   formatEpochToIstInput,
   formatIstDateTimeDisplay,
+  formatCustomerOfferEndsDisplay,
   evaluateCampaignLifecycleStatus,
   normalizeSeasonalCampaign,
   normalizeSeasonalConfig,
@@ -83,7 +84,7 @@ function runSeasonalTests() {
   );
   console.log('✓ Test 1 Passed: Legacy 25-bedsheet Diwali Fest campaign preserved without data loss.');
 
-  // 2. IST Date & Time Parsing & Formatting
+  // 2. IST Date & Time Parsing & Formatting + Customer-Facing "Offer Ends:" Display
   const istString = '2026-11-10T18:30';
   const parsedMs = parseIstDateTimeToMs(istString);
   assert(parsedMs !== null, 'Valid IST datetime string should parse to epoch ms');
@@ -91,7 +92,22 @@ function runSeasonalTests() {
   assert(roundTripIst === istString, `Expected round-trip IST input ${istString}, got ${roundTripIst}`);
   const formattedDisplay = formatIstDateTimeDisplay(istString);
   assert(formattedDisplay.includes('IST'), `Formatted display should include IST: ${formattedDisplay}`);
-  console.log('✓ Test 2 Passed: Exact IST date and time parsing and formatting verified.');
+
+  const customerOfferEnds = formatCustomerOfferEndsDisplay({
+    startDateIst: '2026-11-26T17:51',
+    endDateIst: '2026-11-27T00:00',
+  });
+  assert(
+    customerOfferEnds === 'Offer Ends: 27 Nov 2026, 12:00 AM IST' &&
+      !customerOfferEnds.includes('→') &&
+      !customerOfferEnds.includes('26 Nov'),
+    `Expected "Offer Ends: 27 Nov 2026, 12:00 AM IST" without start date or arrow, got "${customerOfferEnds}"`
+  );
+  assert(
+    formatCustomerOfferEndsDisplay({ startDateIst: '2026-11-26T17:51', endDateIst: '' }) === '',
+    'Customer offer ends display must be empty when no endDateIst is configured'
+  );
+  console.log('✓ Test 2 Passed: Exact IST date/time parsing and customer-facing "Offer Ends:" display verified.');
 
   // 3. Creating & Customising New Campaigns + Custom Product Arrangement
   const summerCampaign = createDraftCampaign('Summer Cotton Fiesta');

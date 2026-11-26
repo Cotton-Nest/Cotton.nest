@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import {
   SeasonalAnimationEffect,
   SeasonalAnimationIntensity,
-  SEASONAL_ANIMATION_OPTIONS,
   SEASONAL_ANIMATION_INTENSITIES,
 } from '../data/seasonal';
 
@@ -15,10 +13,6 @@ interface FestiveAnimationOverlayProps {
   intensity?: SeasonalAnimationIntensity;
   isActive?: boolean;
   className?: string;
-  enableInteraction?: boolean;
-  onFestivalChange?: (type: SeasonalAnimationEffect) => void;
-  showControls?: boolean;
-  showSwitcher?: boolean;
 }
 
 interface CssParticleSpec {
@@ -91,18 +85,9 @@ export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = (
   intensity = 'medium',
   isActive = true,
   className = '',
-  onFestivalChange,
-  showControls = false,
-  showSwitcher = false,
 }) => {
-  const resolvedEffect = mapLegacyToEffect(festivalType, animationEffect);
-  const [currentEffect, setCurrentEffect] = useState<SeasonalAnimationEffect>(resolvedEffect);
-  const [isPausedByVisitor, setIsPausedByVisitor] = useState(false);
+  const currentEffect = mapLegacyToEffect(festivalType, animationEffect);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    setCurrentEffect(resolvedEffect);
-  }, [resolvedEffect]);
 
   // Respect OS/Browser prefers-reduced-motion accessibility preference
   useEffect(() => {
@@ -183,9 +168,6 @@ export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = (
 
     return list;
   }, [currentEffect, particleCount, intensity]);
-
-  const currentMeta =
-    SEASONAL_ANIMATION_OPTIONS.find((o) => o.id === currentEffect) || SEASONAL_ANIMATION_OPTIONS[3];
 
   return (
     <div
@@ -274,7 +256,7 @@ export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = (
       `}</style>
 
       {/* Ambient Crescent Moon & Diya Base Accents */}
-      {!isPausedByVisitor && !prefersReducedMotion && currentEffect === 'crescent_moon_stars' && (
+      {!prefersReducedMotion && currentEffect === 'crescent_moon_stars' && (
         <div
           className="absolute top-6 left-8 sm:top-10 sm:left-16 pointer-events-none opacity-65"
           style={{
@@ -292,8 +274,7 @@ export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = (
       )}
 
       {/* CSS Particle Elements */}
-      {!isPausedByVisitor &&
-        particles.map((p) => {
+      {particles.map((p) => {
           const cssVars = {
             '--cn-p-opacity': p.opacity,
             '--cn-p-drift': `${p.driftPx}px`,
@@ -527,44 +508,6 @@ export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = (
             />
           );
         })}
-
-      {/* Minimal Visitor Pause/Resume or Switcher Bar (only when showControls is enabled) */}
-      {showControls && !prefersReducedMotion && (
-        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20 pointer-events-auto flex items-center gap-1.5">
-          {showSwitcher && (
-            <select
-              aria-label="Preview Seasonal Animation"
-              value={currentEffect}
-              onChange={(e) => {
-                const next = e.target.value as SeasonalAnimationEffect;
-                setCurrentEffect(next);
-                onFestivalChange?.(next);
-              }}
-              className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-[#EAE2D5] text-[11px] font-semibold text-[#2C2420] shadow-2xs cursor-pointer focus:outline-hidden"
-            >
-              {SEASONAL_ANIMATION_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setIsPausedByVisitor((prev) => !prev)}
-            className={`px-2.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer backdrop-blur-xs shadow-2xs whitespace-nowrap ${
-              !isPausedByVisitor
-                ? 'bg-white/90 border-[#DEC89B] text-[#70252D]'
-                : 'bg-white/80 border-[#EAE2D5] text-[#7A6458]'
-            }`}
-            title={!isPausedByVisitor ? `Pause ${currentMeta.label} Animation` : `Resume ${currentMeta.label} Animation`}
-          >
-            <Sparkles className="w-3 h-3 text-[#C29E57]" />
-            <span>{!isPausedByVisitor ? currentMeta.label : 'Animation Paused'}</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 };

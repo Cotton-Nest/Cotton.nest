@@ -1612,38 +1612,6 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
               </p>
             </div>
           </div>
-
-          {/* Festival Switcher Visibility in Main Store */}
-          <div className="pt-2 border-t border-[#EAE2D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-bold text-[#70252D]">
-                Visitor Festival Animation Switcher
-              </span>
-              <p className="text-[11px] text-[#6B5D55]">
-                {activeEditingCampaign.showFestivalSwitcher
-                  ? 'Visitors can manually test Diwali, Holi, Winter, and Eid animations on this page.'
-                  : 'Locked to your selected campaign animation above (Switcher hidden from visitors).'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                updateEditingCampaign((prev) => ({
-                  ...prev,
-                  showFestivalSwitcher: !prev.showFestivalSwitcher,
-                }))
-              }
-              className={`px-3 py-1.5 rounded-xl font-bold text-xs border transition-all cursor-pointer shrink-0 ${
-                activeEditingCampaign.showFestivalSwitcher
-                  ? 'bg-amber-500 text-white border-amber-600'
-                  : 'bg-stone-100 text-stone-700 border-stone-300 hover:bg-stone-200'
-              }`}
-            >
-              {activeEditingCampaign.showFestivalSwitcher
-                ? '✓ Visitor Switcher ON'
-                : '🔒 Visitor Switcher OFF'}
-            </button>
-          </div>
         </div>
       </div>
 

@@ -387,20 +387,32 @@ export function formatIstDateTimeDisplay(istDateTimeStr?: string | null): string
   const ms = parseIstDateTimeToMs(istDateTimeStr);
   if (ms === null) return '';
   try {
-    return (
-      new Intl.DateTimeFormat('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      }).format(new Date(ms)) + ' IST'
-    );
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+      .format(new Date(ms))
+      .replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+    return `${formatted} IST`;
   } catch {
     return `${istDateTimeStr} IST`;
   }
+}
+
+/**
+ * Formats the customer-facing offer end date & time display (e.g. "Offer Ends: 27 Nov 2026, 12:00 AM IST").
+ * Excludes the start date, start time, and arrow separator on customer-facing pages.
+ */
+export function formatCustomerOfferEndsDisplay(campaign?: Partial<SeasonalCampaign> | null): string {
+  if (!campaign?.endDateIst) return '';
+  const formattedEnd = formatIstDateTimeDisplay(campaign.endDateIst);
+  if (!formattedEnd) return '';
+  return `Offer Ends: ${formattedEnd}`;
 }
 
 export interface CampaignLifecycleEvaluation {

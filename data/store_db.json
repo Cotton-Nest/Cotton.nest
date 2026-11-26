@@ -2894,7 +2894,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1795693701762
+      "updatedAt": 1795696316066
     },
     "email_saurabh.451485@gmail.com": {
       "id": "email_saurabh.451485@gmail.com",
@@ -2908,7 +2908,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1795693701962
+      "updatedAt": 1795696316262
     },
     "y1rxtxbslayv453hafazltb2ion1": {
       "id": "y1rxtxbslayv453hafazltb2ion1",
@@ -2964,7 +2964,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1795693702160
+      "updatedAt": 1795696316420
     }
   },
   "loyaltyTransactions": [
@@ -3290,10 +3290,10 @@
       "authProvider": "google",
       "accountCreatedAt": 1794232460968,
       "lastLoginAt": 1795690617525,
-      "lastActiveAt": 1795693364406,
+      "lastActiveAt": 1795696218667,
       "totalSessions": 26,
-      "totalTimeSpentSeconds": 28118,
-      "averageSessionDurationSeconds": 1081,
+      "totalTimeSpentSeconds": 28278,
+      "averageSessionDurationSeconds": 1088,
       "totalPagesVisited": 55,
       "pageVisitCounts": {
         "Home Showcase": 28,
@@ -3415,8 +3415,8 @@
         {
           "sessionId": "sess_1795690617525_ci4d7",
           "loginAt": 1795690617525,
-          "lastActiveAt": 1795693364406,
-          "durationSeconds": 649,
+          "lastActiveAt": 1795696218667,
+          "durationSeconds": 809,
           "pagesVisited": [
             "Home Showcase"
           ],
@@ -4556,7 +4556,7 @@
           "id": "evt_1794232460968_i8e0j"
         }
       ],
-      "updatedAt": 1795693396244,
+      "updatedAt": 1795696215727,
       "lastLogoutAt": 1794285339677
     }
   },

@@ -9,7 +9,7 @@ import {
   INITIAL_DIWALI_CAMPAIGN,
   normalizeSeasonalConfig,
   getActiveCampaigns,
-  evaluateCampaignLifecycleStatus,
+  formatCustomerOfferEndsDisplay,
   computeCampaignProductPricing,
   isCampaignAnimationEnabled,
   resolveCampaignAnimationEffect,
@@ -104,8 +104,8 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
     return activeCampaigns[0] || allCampaigns[0] || INITIAL_DIWALI_CAMPAIGN;
   }, [previewCampaign, selectedCampaignId, internalCampaignId, activeCampaigns, allCampaigns, isOwnerMode]);
 
-  const campaignLifecycle = useMemo(
-    () => evaluateCampaignLifecycleStatus(currentCampaign),
+  const customerOfferEndsDisplay = useMemo(
+    () => formatCustomerOfferEndsDisplay(currentCampaign),
     [currentCampaign]
   );
 
@@ -123,12 +123,6 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
     () => resolveCampaignAnimationIntensity(currentCampaign),
     [currentCampaign]
   );
-
-  const [currentEffect, setCurrentEffect] = useState<SeasonalAnimationEffect>(resolvedAnimationEffect);
-
-  useEffect(() => {
-    setCurrentEffect(resolvedAnimationEffect);
-  }, [resolvedAnimationEffect]);
 
   // Custom colors configured on this campaign
   const pageBgColor = currentCampaign.backgroundColor?.trim() || 'var(--color-background, #FAF7F2)';
@@ -299,31 +293,28 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
       {/* Hero Header Section */}
       <section className="relative overflow-hidden pt-8 pb-12 sm:pt-14 sm:pb-16 border-b border-[var(--color-border,#EAE2D5)]">
         {/* Dynamic Festive Atmospheric Backdrop Aura (only when animation is enabled) */}
-        {animationEnabled && (currentEffect === 'glowing_diyas' || currentEffect === 'golden_sparkles') && (
+        {animationEnabled && (resolvedAnimationEffect === 'glowing_diyas' || resolvedAnimationEffect === 'golden_sparkles') && (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/12 via-orange-400/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
-        {animationEnabled && currentEffect === 'holi_colours' && (
+        {animationEnabled && resolvedAnimationEffect === 'holi_colours' && (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-pink-400/12 via-amber-300/8 to-purple-400/12 pointer-events-none transition-opacity duration-500" />
         )}
-        {animationEnabled && currentEffect === 'snowfall' && (
+        {animationEnabled && resolvedAnimationEffect === 'snowfall' && (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-300/12 via-teal-200/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
-        {animationEnabled && currentEffect === 'crescent_moon_stars' && (
+        {animationEnabled && resolvedAnimationEffect === 'crescent_moon_stars' && (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-500/10 via-amber-300/6 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
-        {animationEnabled && (currentEffect === 'flower_petals' || currentEffect === 'floating_hearts') && (
+        {animationEnabled && (resolvedAnimationEffect === 'flower_petals' || resolvedAnimationEffect === 'floating_hearts') && (
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-rose-400/10 via-amber-200/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
 
         {/* Lightweight CSS Seasonal Animation Overlay (Not mounted when animation is disabled) */}
         {animationEnabled && (
           <FestiveAnimationOverlay
-            animationEffect={currentEffect}
+            animationEffect={resolvedAnimationEffect}
             intensity={resolvedAnimationIntensity}
             isActive={true}
-            onFestivalChange={(type) => setCurrentEffect(type)}
-            showControls={true}
-            showSwitcher={Boolean(currentCampaign?.showFestivalSwitcher)}
           />
         )}
 
@@ -399,12 +390,12 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
               </motion.p>
             )}
 
-            {/* Campaign IST Validity Window Notice */}
-            {(currentCampaign.startDateIst || currentCampaign.endDateIst) && (
+            {/* Campaign Offer End Date & Time Notice */}
+            {customerOfferEndsDisplay && (
               <div className="pt-1 flex items-center justify-center">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-[#DEC89B] text-[11px] font-semibold text-[#6B5D55] shadow-2xs">
                   <Clock className="w-3.5 h-3.5 text-[#C29E57]" />
-                  <span>{campaignLifecycle.validitySummary}</span>
+                  <span>{customerOfferEndsDisplay}</span>
                 </span>
               </div>
             )}
