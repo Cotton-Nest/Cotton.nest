@@ -31,7 +31,10 @@ import {
   SeasonalConfig,
   SeasonalCampaign,
   SeasonalItemDiscount,
-  SeasonalFestiveAnimation,
+  SeasonalAnimationEffect,
+  SeasonalAnimationIntensity,
+  SEASONAL_ANIMATION_OPTIONS,
+  SEASONAL_ANIMATION_INTENSITIES,
   INITIAL_DIWALI_CAMPAIGN,
   INITIAL_DIWALI_CAMPAIGN_ID,
   normalizeSeasonalConfig,
@@ -39,6 +42,10 @@ import {
   evaluateCampaignLifecycleStatus,
   getNavbarCampaigns,
   getActiveCampaigns,
+  isCampaignAnimationEnabled,
+  resolveCampaignAnimationEffect,
+  resolveCampaignAnimationIntensity,
+  getCampaignAnimationSummary,
 } from '../data/seasonal';
 import { resolveBedsheetImage, handleImageFallback } from '../utils/imageUrl';
 import { SeasonalView } from './SeasonalView';
@@ -122,8 +129,35 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
 
   const [skuOrNameSearch, setSkuOrNameSearch] = useState('');
   const [productListFilter, setProductListFilter] = useState<'all' | 'selected'>('all');
-  const [previewCampaign, setPreviewCampaign] = useState<SeasonalCampaign | null>(null);
+  const [previewCampaignId, setPreviewCampaignId] = useState<string | null>(null);
+  const [previewAnimationOverride, setPreviewAnimationOverride] = useState<boolean | null>(null);
   const [deleteConfirmCampaign, setDeleteConfirmCampaign] = useState<SeasonalCampaign | null>(null);
+
+  const basePreviewCampaign = useMemo(() => {
+    if (!previewCampaignId) return null;
+    return campaigns.find((c) => c.id === previewCampaignId) || activeEditingCampaign;
+  }, [previewCampaignId, campaigns, activeEditingCampaign]);
+
+  const previewCampaign = useMemo<SeasonalCampaign | null>(() => {
+    if (!basePreviewCampaign) return null;
+    if (previewAnimationOverride === null) return basePreviewCampaign;
+    const resolvedEffect = resolveCampaignAnimationEffect(basePreviewCampaign);
+    return {
+      ...basePreviewCampaign,
+      animationEnabled: previewAnimationOverride,
+      animationType: previewAnimationOverride ? resolvedEffect : 'none',
+    };
+  }, [basePreviewCampaign, previewAnimationOverride]);
+
+  const openCampaignPreview = (camp: SeasonalCampaign) => {
+    setPreviewAnimationOverride(null);
+    setPreviewCampaignId(camp.id);
+  };
+
+  const closeCampaignPreview = () => {
+    setPreviewAnimationOverride(null);
+    setPreviewCampaignId(null);
+  };
 
   const navbarCampaigns = useMemo(() => getNavbarCampaigns(normalizedConfig), [normalizedConfig]);
   const liveCampaigns = useMemo(() => getActiveCampaigns(normalizedConfig), [normalizedConfig]);
@@ -171,7 +205,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
     commitCampaignsUpdate(nextCampaigns, undefined, persistImmediately, toastMsg);
   };
 
-  // 1. Create New Seasonal Page
+  // 1. Create New Seasonal Page (Animation disabled by default for newly created custom campaigns)
   const handleCreateNewCampaign = () => {
     const nowMs = Date.now();
     const newId = `seasonal-camp-${nowMs}`;
@@ -193,7 +227,9 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
         textColor: '#2C2420',
         buttonColor: '#70252D',
         buttonTextColor: '#FFFFFF',
-        animationType: 'auto',
+        animationEnabled: false,
+        animationType: 'none',
+        animationIntensity: 'medium',
         showFestivalSwitcher: false,
         startDateIst: '',
         endDateIst: '',
@@ -657,6 +693,10 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                       <span>
                         Nav Title: <strong className="text-[#2C2420]">{camp.navTitle || camp.name}</strong>
                       </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Animation: <strong className="text-[#70252D]">{getCampaignAnimationSummary(camp)}</strong>
+                      </span>
                     </div>
                   </div>
 
@@ -709,7 +749,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                     {/* Live Preview Button */}
                     <button
                       type="button"
-                      onClick={() => setPreviewCampaign(camp)}
+                      onClick={() => openCampaignPreview(camp)}
                       className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#DEC89B] bg-[#FAF7F2] text-[#70252D] hover:bg-[#F4EFE6] transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -819,7 +859,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setPreviewCampaign(activeEditingCampaign)}
+              onClick={() => openCampaignPreview(activeEditingCampaign)}
               className="px-4 py-2 rounded-xl text-xs font-bold border border-[#DEC89B] bg-white text-[#70252D] hover:bg-[#FAF7F2] transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
               <Eye className="w-4 h-4" />
@@ -841,7 +881,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
           </div>
         </div>
 
-        {/* Quick Festive Copy Presets */}
+        {/* Quick Festive Copy & Animation Presets (Populates copy independently without forcing animation) */}
         <div className="p-4 bg-white rounded-2xl border border-[var(--color-border,#EAE2D5)] space-y-2.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <span className="text-xs font-bold text-[var(--color-primary,#70252D)] flex items-center gap-1.5">
@@ -849,7 +889,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
               <span>Quick Festive Copy &amp; Animation Presets</span>
             </span>
             <span className="text-[10px] text-[var(--color-text-secondary,#6B5D55)]">
-              Populates copy &amp; festive animation without overwriting your selected bedsheets
+              Populates festive copy without forcing animation or overwriting your selected bedsheets
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -867,9 +907,8 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                   bannerNotice: '🪔 Happy Diwali! Special Celebratory Prices & Free Same-Day Delivery in Gurgaon',
                   description:
                     'Celebrate the Festival of Lights with handcrafted pure combed cotton bedsheets, woven to bring royal festive elegance and serene comfort to your home.',
-                  animationType: 'diwali',
                 }));
-                showToast('Loaded "Diwali Fest" copy & crackers animation preset');
+                showToast('Loaded "Diwali Fest" copy preset (your animation settings remain independent)');
               }}
               className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/80 hover:bg-amber-100/80 text-amber-900 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
             >
@@ -891,9 +930,8 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                   bannerNotice: '🎨 Happy Holi! Vibrant Celebratory Savings & Complimentary Delivery in Gurgaon',
                   description:
                     'Immerse your bedroom in joyful celebrations with our skin-friendly, breathable natural combed cotton bedsheets. Stain-resistant, 100% colorfast and super soft.',
-                  animationType: 'holi',
                 }));
-                showToast('Loaded "Holi Colors" copy & gulal animation preset');
+                showToast('Loaded "Holi Colors" copy preset (your animation settings remain independent)');
               }}
               className="px-3 py-1.5 rounded-xl border border-pink-300 bg-pink-50/80 hover:bg-pink-100/80 text-pink-900 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
             >
@@ -915,9 +953,8 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                   bannerNotice: '🎄 Winter Holiday Special: Handcrafted Bedding Gifts & Express Delivery',
                   description:
                     'Warm, cozy and wonderfully breathable combed cotton bedsheets designed for chilly winter evenings and festive holiday gifting.',
-                  animationType: 'christmas',
                 }));
-                showToast('Loaded "Christmas & Winter" copy & snow animation preset');
+                showToast('Loaded "Christmas & Winter" copy preset (your animation settings remain independent)');
               }}
               className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
             >
@@ -939,9 +976,8 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                   bannerNotice: '🌙 Eid Mubarak! Festive Luxury Savings & Free Delivery in Gurgaon',
                   description:
                     'Bring imperial palace luxury to your bedroom with our masterfully finished cotton sheets, featuring lustrous thread density and sublime comfort.',
-                  animationType: 'eid',
                 }));
-                showToast('Loaded "Eid Mubarak" copy & starlight animation preset');
+                showToast('Loaded "Eid Mubarak" copy preset (your animation settings remain independent)');
               }}
               className="px-3 py-1.5 rounded-xl border border-emerald-400 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
             >
@@ -950,6 +986,233 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
             </button>
           </div>
         </div>
+
+        {/* =================================================================
+            DEDICATED ANIMATION SETTINGS (IMMEDIATELY BELOW QUICK PRESETS)
+        ================================================================= */}
+        {(() => {
+          const animEnabled = isCampaignAnimationEnabled(activeEditingCampaign);
+          const selectedEffect: SeasonalAnimationEffect = resolveCampaignAnimationEffect(activeEditingCampaign);
+          const selectedIntensity: SeasonalAnimationIntensity = resolveCampaignAnimationIntensity(activeEditingCampaign);
+
+          return (
+            <div className="p-4 sm:p-5 bg-white rounded-2xl border border-[#DEC89B] space-y-4 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EAE2D5] pb-3.5">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#8C2E46]" />
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-[#2C2420]">
+                      Animation Settings
+                    </h5>
+                    <span
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        animEnabled
+                          ? 'bg-amber-50 text-amber-900 border-amber-300'
+                          : 'bg-stone-100 text-stone-600 border-stone-300'
+                      }`}
+                    >
+                      {getCampaignAnimationSummary(activeEditingCampaign)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#6B5D55] mt-0.5">
+                    Configure optional lightweight CSS animations independently for{' '}
+                    <strong>{activeEditingCampaign.name}</strong> without affecting campaign text, theme, selected
+                    bedsheets, or discounts.
+                  </p>
+                </div>
+
+                {/* Enable Animation vs Disable Animation / No Animation */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextEffect =
+                        activeEditingCampaign.animationType &&
+                        activeEditingCampaign.animationType !== 'none' &&
+                        activeEditingCampaign.animationType !== 'auto'
+                          ? resolveCampaignAnimationEffect(activeEditingCampaign)
+                          : selectedEffect;
+                      updateEditingCampaign(
+                        (prev) => ({
+                          ...prev,
+                          animationEnabled: true,
+                          animationType: nextEffect,
+                          animationIntensity: prev.animationIntensity || 'medium',
+                        }),
+                        false,
+                        `Enabled animation for "${activeEditingCampaign.name}"`
+                      );
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                      animEnabled
+                        ? 'bg-[#70252D] text-white border-[#70252D] shadow-2xs'
+                        : 'bg-[#FAF7F2] text-[#2C2420] border-[#EAE2D5] hover:border-[#70252D]'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Enable Animation</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateEditingCampaign(
+                        (prev) => ({
+                          ...prev,
+                          animationEnabled: false,
+                          animationType: 'none',
+                        }),
+                        false,
+                        `Disabled animation for "${activeEditingCampaign.name}"`
+                      );
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                      !animEnabled
+                        ? 'bg-[#2C2420] text-white border-[#2C2420] shadow-2xs'
+                        : 'bg-[#FAF7F2] text-[#6B5D55] border-[#EAE2D5] hover:border-[#2C2420]'
+                    }`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Disable Animation / No Animation</span>
+                  </button>
+                </div>
+              </div>
+
+              {animEnabled ? (
+                <div className="space-y-4 pt-1">
+                  {/* 9 Independent Animation Selection Cards */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <label className="text-xs font-bold text-[#2C2420]">
+                        Select Animation Effect (Independent per Campaign)
+                      </label>
+                      <span className="text-[10px] text-[#6B5D55]">
+                        Lightweight CSS motion · Respects reduced-motion accessibility
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {SEASONAL_ANIMATION_OPTIONS.map((option) => {
+                        const isSelected = selectedEffect === option.id;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            onClick={() =>
+                              updateEditingCampaign(
+                                (prev) => ({
+                                  ...prev,
+                                  animationEnabled: true,
+                                  animationType: option.id,
+                                  animationIntensity: prev.animationIntensity || 'medium',
+                                }),
+                                false,
+                                `Selected "${option.label}" animation for ${activeEditingCampaign.name}`
+                              )
+                            }
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2.5 ${
+                              isSelected
+                                ? 'bg-[#FAF7F2] border-[#70252D] ring-1 ring-[#70252D]/30 shadow-2xs'
+                                : 'bg-white border-[#EAE2D5] hover:bg-[#FAF7F2]/60 hover:border-[#DEC89B]'
+                            }`}
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: option.accentColor }}
+                                />
+                                <span className="text-xs font-bold text-[#2C2420] truncate">
+                                  {option.label}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-[#6B5D55] leading-snug">
+                                {option.description}
+                              </p>
+                            </div>
+                            {isSelected && (
+                              <span className="w-5 h-5 rounded-full bg-[#70252D] text-white flex items-center justify-center shrink-0">
+                                <Check className="w-3 h-3" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Animation Intensity Options: Subtle, Medium, High */}
+                  <div className="pt-3 border-t border-[#EAE2D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="text-xs font-bold text-[#2C2420] block">
+                        Animation Intensity
+                      </span>
+                      <span className="text-[10px] text-[#6B5D55]">
+                        Adjust particle density while keeping product cards &amp; controls unobstructed
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {SEASONAL_ANIMATION_INTENSITIES.map((level) => {
+                        const isCurrentIntensity = selectedIntensity === level.id;
+                        return (
+                          <button
+                            key={level.id}
+                            type="button"
+                            onClick={() =>
+                              updateEditingCampaign(
+                                (prev) => ({
+                                  ...prev,
+                                  animationEnabled: true,
+                                  animationType: selectedEffect,
+                                  animationIntensity: level.id,
+                                }),
+                                false,
+                                `Set animation intensity to ${level.label}`
+                              )
+                            }
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                              isCurrentIntensity
+                                ? 'bg-[#70252D] text-white border-[#70252D] shadow-2xs'
+                                : 'bg-[#FAF7F2] text-[#2C2420] border-[#EAE2D5] hover:border-[#70252D]'
+                            }`}
+                            title={level.description}
+                          >
+                            {level.label}
+                          </button>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => openCampaignPreview(activeEditingCampaign)}
+                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#DEC89B] bg-white text-[#70252D] hover:bg-[#FAF7F2] transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Preview Animation</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE2D5] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6B5D55]">
+                  <span>
+                    No animation is active for <strong>{activeEditingCampaign.name}</strong>. Zero animation assets will
+                    load on this seasonal page.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openCampaignPreview(activeEditingCampaign)}
+                    className="px-3 py-1 rounded-lg text-[11px] font-bold border border-[#DEC89B] bg-white text-[#70252D] hover:bg-[#FAF7F2] transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto shrink-0"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Preview Without Animation</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Core Campaign Names, Headings & Copy */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1307,8 +1570,8 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
             </div>
           </div>
 
-          {/* Banner Image URL & Background Image URL & Optional Festive Animation */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+          {/* Banner Image URL & Background Image URL */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             {/* Banner Image URL */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[#2C2420] flex items-center gap-1.5">
@@ -1346,34 +1609,6 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
               />
               <p className="text-[10px] text-[#6B5D55]">
                 Blends softly with the background colour when set.
-              </p>
-            </div>
-
-            {/* Optional Festive Animations Selector */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[#2C2420] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Optional Festive Animation</span>
-              </label>
-              <select
-                value={activeEditingCampaign.animationType || 'auto'}
-                onChange={(e) =>
-                  updateEditingCampaign((prev) => ({
-                    ...prev,
-                    animationType: e.target.value as SeasonalFestiveAnimation,
-                  }))
-                }
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#EAE2D5] bg-[#FAF7F2] text-[#2C2420] font-semibold cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-[#70252D]"
-              >
-                <option value="auto">✨ Auto-Detect from Campaign Name</option>
-                <option value="none">🚫 None (Clean Editorial — No Particles)</option>
-                <option value="diwali">🪔 Diwali Crackers &amp; Sparklers</option>
-                <option value="holi">🎨 Holi Gulal Color Splashes</option>
-                <option value="christmas">🎄 Winter Snow &amp; Holiday Starlight</option>
-                <option value="eid">🌙 Eid Crescent &amp; Starlight</option>
-              </select>
-              <p className="text-[10px] text-[#6B5D55]">
-                Choose a celebratory canvas effect or disable animations.
               </p>
             </div>
           </div>
@@ -1736,7 +1971,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
         <div className="pt-4 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-border,#EAE2D5)]">
           <button
             type="button"
-            onClick={() => setPreviewCampaign(activeEditingCampaign)}
+            onClick={() => openCampaignPreview(activeEditingCampaign)}
             className="px-5 py-2.5 rounded-xl text-xs font-bold border border-[#DEC89B] bg-white text-[#70252D] hover:bg-[#FAF7F2] transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
           >
             <Eye className="w-4 h-4" />
@@ -1765,7 +2000,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col">
           {/* Preview Top Control Bar */}
           <div className="bg-[#2C2420] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-[#DEC89B]/40 shrink-0">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-[#2C2420] text-[10px] font-extrabold uppercase tracking-wider">
                 Live Preview
               </span>
@@ -1773,24 +2008,54 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
                 {previewCampaign.name}
               </span>
               <span className="text-xs text-[#DEC89B] hidden sm:inline">
-                · {previewCampaign.items.length} Bedsheets · {evaluateCampaignLifecycleStatus(previewCampaign).validitySummary}
+                · {previewCampaign.items.length} Bedsheets · {getCampaignAnimationSummary(previewCampaign)}
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Toggle Preview With Animation vs Without Animation */}
+              <div className="inline-flex items-center rounded-xl bg-white/10 p-0.5 border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setPreviewAnimationOverride(true)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer flex items-center gap-1 ${
+                    isCampaignAnimationEnabled(previewCampaign)
+                      ? 'bg-amber-400 text-[#2C2420]'
+                      : 'text-white/80 hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>With Animation</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewAnimationOverride(false)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    !isCampaignAnimationEnabled(previewCampaign)
+                      ? 'bg-white text-[#2C2420]'
+                      : 'text-white/80 hover:text-white'
+                  }`}
+                >
+                  Without Animation
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
+                  const targetToPublish = basePreviewCampaign || previewCampaign;
                   const nextCampaigns = campaigns.map((c) =>
-                    c.id === previewCampaign.id ? { ...previewCampaign, enabled: true, updatedAt: Date.now() } : c
+                    c.id === targetToPublish.id
+                      ? { ...targetToPublish, enabled: true, updatedAt: Date.now() }
+                      : c
                   );
                   commitCampaignsUpdate(
                     nextCampaigns,
-                    previewCampaign.id,
+                    targetToPublish.id,
                     true,
-                    `"${previewCampaign.name}" enabled, saved, and published!`
+                    `"${targetToPublish.name}" enabled, saved, and published!`
                   );
-                  setPreviewCampaign(null);
+                  closeCampaignPreview();
                 }}
                 className="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
@@ -1800,7 +2065,7 @@ export const AdminSeasonalSection: React.FC<AdminSeasonalSectionProps> = ({
 
               <button
                 type="button"
-                onClick={() => setPreviewCampaign(null)}
+                onClick={closeCampaignPreview}
                 className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white flex items-center gap-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />

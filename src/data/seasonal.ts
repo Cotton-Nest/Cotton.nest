@@ -8,7 +8,117 @@ export interface SeasonalItemDiscount {
   sortOrder?: number; // Custom product arrangement order within the campaign
 }
 
-export type SeasonalFestiveAnimation = 'auto' | 'none' | 'diwali' | 'holi' | 'christmas' | 'eid';
+export type SeasonalAnimationEffect =
+  | 'snowfall'
+  | 'glowing_diyas'
+  | 'flower_petals'
+  | 'golden_sparkles'
+  | 'holi_colours'
+  | 'confetti'
+  | 'crescent_moon_stars'
+  | 'floating_hearts'
+  | 'floating_particles';
+
+export type SeasonalFestiveAnimation =
+  | 'auto'
+  | 'none'
+  | 'diwali'
+  | 'holi'
+  | 'christmas'
+  | 'eid'
+  | SeasonalAnimationEffect;
+
+export type SeasonalAnimationIntensity = 'subtle' | 'medium' | 'high';
+
+export interface SeasonalAnimationOptionMeta {
+  id: SeasonalAnimationEffect;
+  label: string;
+  description: string;
+  accentColor: string;
+}
+
+export const SEASONAL_ANIMATION_OPTIONS: SeasonalAnimationOptionMeta[] = [
+  {
+    id: 'snowfall',
+    label: 'Snowfall',
+    description: 'Gentle drifting winter snowflakes across the header canvas',
+    accentColor: '#38BDF8',
+  },
+  {
+    id: 'glowing_diyas',
+    label: 'Glowing Diyas',
+    description: 'Warm flickering festive diya lamps & soft golden radiance',
+    accentColor: '#F59E0B',
+  },
+  {
+    id: 'flower_petals',
+    label: 'Falling Flower Petals',
+    description: 'Delicate rose & marigold petals floating softly downward',
+    accentColor: '#E11D48',
+  },
+  {
+    id: 'golden_sparkles',
+    label: 'Golden Sparkles',
+    description: 'Luminous champagne & gold starlight twinkles',
+    accentColor: '#D97706',
+  },
+  {
+    id: 'holi_colours',
+    label: 'Holi Colours',
+    description: 'Playful pastel gulal colour plumes & celebratory hues',
+    accentColor: '#EC4899',
+  },
+  {
+    id: 'confetti',
+    label: 'Confetti',
+    description: 'Celebratory fluttering ribbons & festive confetti',
+    accentColor: '#8B5CF6',
+  },
+  {
+    id: 'crescent_moon_stars',
+    label: 'Crescent Moon & Stars',
+    description: 'Serene crescent moonbeams & twinkling night stars',
+    accentColor: '#10B981',
+  },
+  {
+    id: 'floating_hearts',
+    label: 'Floating Hearts',
+    description: 'Graceful rising burgundy & rose hearts for gifting seasons',
+    accentColor: '#BE123C',
+  },
+  {
+    id: 'floating_particles',
+    label: 'Subtle Floating Particles',
+    description: 'Minimalist warm ivory & gold ambient dust motes',
+    accentColor: '#C29E57',
+  },
+];
+
+export const SEASONAL_ANIMATION_INTENSITIES: Array<{
+  id: SeasonalAnimationIntensity;
+  label: string;
+  description: string;
+  particleCount: number;
+}> = [
+  {
+    id: 'subtle',
+    label: 'Subtle',
+    description: 'Minimal, airy ambient motion',
+    particleCount: 12,
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    description: 'Balanced festive presence',
+    particleCount: 22,
+  },
+  {
+    id: 'high',
+    label: 'High',
+    description: 'Rich celebratory density',
+    particleCount: 34,
+  },
+];
 
 export interface SeasonalCampaign {
   id: string; // e.g. "diwali-fest", "camp-17325..."
@@ -28,7 +138,9 @@ export interface SeasonalCampaign {
   textColor?: string; // Optional custom page text colour (e.g. "#2C2420")
   buttonColor?: string; // Optional custom primary button colour (e.g. "#70252D")
   buttonTextColor?: string; // Optional custom primary button text colour (e.g. "#FFFFFF")
-  animationType?: SeasonalFestiveAnimation; // Optional festive animation ('auto' | 'none' | 'diwali' | 'holi' | 'christmas' | 'eid')
+  animationEnabled?: boolean; // Dedicated Enable / Disable animation toggle (disabled by default for new custom campaigns)
+  animationType?: SeasonalFestiveAnimation; // Selected animation effect
+  animationIntensity?: SeasonalAnimationIntensity; // 'subtle' | 'medium' | 'high'
   showFestivalSwitcher?: boolean; // Controls whether store visitors can switch festival animations
   startDateIst?: string; // Start date & exact time in IST ("YYYY-MM-DDTHH:mm")
   endDateIst?: string; // End date & exact time in IST ("YYYY-MM-DDTHH:mm")
@@ -109,7 +221,9 @@ export const INITIAL_DIWALI_CAMPAIGN: SeasonalCampaign = {
   textColor: '#2C2420',
   buttonColor: '#70252D',
   buttonTextColor: '#FFFFFF',
-  animationType: 'diwali',
+  animationEnabled: true,
+  animationType: 'glowing_diyas',
+  animationIntensity: 'medium',
   showFestivalSwitcher: false,
   startDateIst: '',
   endDateIst: '',
@@ -132,6 +246,101 @@ export const INITIAL_SEASONAL_CONFIG: SeasonalConfig = {
   primaryCampaignId: INITIAL_DIWALI_CAMPAIGN_ID,
   updatedAt: Date.now(),
 };
+
+/**
+ * Resolves whether animation is enabled for a campaign.
+ * Newly created custom campaigns default to false (disabled) unless explicitly enabled.
+ */
+export function isCampaignAnimationEnabled(campaign?: Partial<SeasonalCampaign> | null): boolean {
+  if (!campaign) return false;
+  if (campaign.animationType === 'none') return false;
+  if (typeof campaign.animationEnabled === 'boolean') {
+    return campaign.animationEnabled;
+  }
+  // Legacy campaigns that had an active festival animation type
+  if (
+    campaign.animationType &&
+    campaign.animationType !== 'auto'
+  ) {
+    return true;
+  }
+  // Existing Diwali Fest campaign remains enabled by default unless turned off
+  if (
+    campaign.id === INITIAL_DIWALI_CAMPAIGN_ID ||
+    String(campaign.name || '').toLowerCase().includes('diwali')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Resolves any legacy or new animationType string to one of the 9 canonical CSS animation effects.
+ */
+export function resolveCampaignAnimationEffect(
+  campaign?: Partial<SeasonalCampaign> | null
+): SeasonalAnimationEffect {
+  const raw = campaign?.animationType;
+  switch (raw) {
+    case 'snowfall':
+    case 'christmas':
+      return 'snowfall';
+    case 'glowing_diyas':
+    case 'diwali':
+      return 'glowing_diyas';
+    case 'flower_petals':
+      return 'flower_petals';
+    case 'golden_sparkles':
+      return 'golden_sparkles';
+    case 'holi_colours':
+    case 'holi':
+      return 'holi_colours';
+    case 'confetti':
+      return 'confetti';
+    case 'crescent_moon_stars':
+    case 'eid':
+      return 'crescent_moon_stars';
+    case 'floating_hearts':
+      return 'floating_hearts';
+    case 'floating_particles':
+      return 'floating_particles';
+    default: {
+      const nameLower = String(campaign?.name || '').toLowerCase();
+      if (nameLower.includes('diwali')) return 'glowing_diyas';
+      if (nameLower.includes('holi')) return 'holi_colours';
+      if (nameLower.includes('winter') || nameLower.includes('christmas')) return 'snowfall';
+      if (nameLower.includes('eid')) return 'crescent_moon_stars';
+      return 'golden_sparkles';
+    }
+  }
+}
+
+/**
+ * Resolves the animation intensity ('subtle' | 'medium' | 'high'), defaulting to 'medium'.
+ */
+export function resolveCampaignAnimationIntensity(
+  campaign?: Partial<SeasonalCampaign> | null
+): SeasonalAnimationIntensity {
+  const raw = campaign?.animationIntensity;
+  if (raw === 'subtle' || raw === 'medium' || raw === 'high') {
+    return raw;
+  }
+  return 'medium';
+}
+
+/**
+ * Returns the human-readable label for a campaign's current animation state.
+ */
+export function getCampaignAnimationSummary(campaign?: Partial<SeasonalCampaign> | null): string {
+  if (!isCampaignAnimationEnabled(campaign)) {
+    return 'No Animation (Disabled)';
+  }
+  const effectId = resolveCampaignAnimationEffect(campaign);
+  const intensity = resolveCampaignAnimationIntensity(campaign);
+  const meta = SEASONAL_ANIMATION_OPTIONS.find((o) => o.id === effectId);
+  const intensityLabel = intensity.charAt(0).toUpperCase() + intensity.slice(1);
+  return `${meta?.label || 'Golden Sparkles'} (${intensityLabel})`;
+}
 
 /**
  * Parses an IST datetime-local string ("YYYY-MM-DDTHH:mm" or ISO string) into UTC epoch milliseconds.
@@ -307,6 +516,7 @@ export function normalizeSeasonalItem(raw: any, index: number): SeasonalItemDisc
 
 /**
  * Normalizes a single SeasonalCampaign object with safe defaults.
+ * Keep animation disabled by default for newly created custom campaigns.
  */
 export function normalizeSeasonalCampaign(raw: any, fallbackIndex: number = 0): SeasonalCampaign {
   const name = typeof raw?.name === 'string' && raw.name.trim() ? raw.name.trim() : `Seasonal Campaign ${fallbackIndex + 1}`;
@@ -324,10 +534,63 @@ export function normalizeSeasonalCampaign(raw: any, fallbackIndex: number = 0): 
     .filter((it: SeasonalItemDiscount | null): it is SeasonalItemDiscount => it !== null)
     .sort((a: SeasonalItemDiscount, b: SeasonalItemDiscount) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
-  const validAnimations: SeasonalFestiveAnimation[] = ['auto', 'none', 'diwali', 'holi', 'christmas', 'eid'];
-  const animationType: SeasonalFestiveAnimation = validAnimations.includes(raw?.animationType)
-    ? raw.animationType
-    : 'auto';
+  const validAnimations: SeasonalFestiveAnimation[] = [
+    'auto',
+    'none',
+    'diwali',
+    'holi',
+    'christmas',
+    'eid',
+    'snowfall',
+    'glowing_diyas',
+    'flower_petals',
+    'golden_sparkles',
+    'holi_colours',
+    'confetti',
+    'crescent_moon_stars',
+    'floating_hearts',
+    'floating_particles',
+  ];
+
+  // Determine animationEnabled & animationType:
+  // - If explicitly provided on raw, honor it.
+  // - If raw.animationType === 'none', animationEnabled is false.
+  // - For newly created custom campaigns (where raw.animationEnabled is undefined and raw.animationType is undefined or 'none'), default animationEnabled to false.
+  // - For existing legacy Diwali Fest campaign without explicit animationEnabled, keep enabled unless animationType is 'none'.
+  let animationEnabled: boolean;
+  if (typeof raw?.animationEnabled === 'boolean') {
+    animationEnabled = raw.animationEnabled && raw?.animationType !== 'none';
+  } else if (raw?.animationType === 'none') {
+    animationEnabled = false;
+  } else if (typeof raw?.animationType === 'string' && validAnimations.includes(raw.animationType as SeasonalFestiveAnimation) && raw.animationType !== 'auto') {
+    animationEnabled = true;
+  } else if (id === INITIAL_DIWALI_CAMPAIGN_ID) {
+    animationEnabled = true;
+  } else {
+    animationEnabled = false;
+  }
+
+  let animationType: SeasonalFestiveAnimation;
+  if (!animationEnabled) {
+    animationType =
+      typeof raw?.animationType === 'string' &&
+      validAnimations.includes(raw.animationType as SeasonalFestiveAnimation) &&
+      raw.animationType !== 'none' &&
+      raw.animationType !== 'auto'
+        ? (raw.animationType as SeasonalFestiveAnimation)
+        : 'none';
+  } else if (
+    typeof raw?.animationType === 'string' &&
+    validAnimations.includes(raw.animationType as SeasonalFestiveAnimation) &&
+    raw.animationType !== 'none' &&
+    raw.animationType !== 'auto'
+  ) {
+    animationType = resolveCampaignAnimationEffect({ animationType: raw.animationType as SeasonalFestiveAnimation, name });
+  } else {
+    animationType = resolveCampaignAnimationEffect({ name });
+  }
+
+  const animationIntensity: SeasonalAnimationIntensity = resolveCampaignAnimationIntensity(raw);
 
   const campaign: SeasonalCampaign = {
     id,
@@ -351,7 +614,9 @@ export function normalizeSeasonalCampaign(raw: any, fallbackIndex: number = 0): 
     buttonColor: typeof raw?.buttonColor === 'string' && raw.buttonColor.trim() ? raw.buttonColor.trim() : '#70252D',
     buttonTextColor:
       typeof raw?.buttonTextColor === 'string' && raw.buttonTextColor.trim() ? raw.buttonTextColor.trim() : '#FFFFFF',
+    animationEnabled,
     animationType,
+    animationIntensity,
     showFestivalSwitcher: Boolean(raw?.showFestivalSwitcher),
     startDateIst: typeof raw?.startDateIst === 'string' ? raw.startDateIst.trim() : '',
     endDateIst: typeof raw?.endDateIst === 'string' ? raw.endDateIst.trim() : '',
@@ -383,7 +648,7 @@ export function normalizeSeasonalConfig(raw?: any, nowMs: number = Date.now()): 
   if (Array.isArray(raw.campaigns) && raw.campaigns.length > 0) {
     campaigns = raw.campaigns.map((c: any, idx: number) => normalizeSeasonalCampaign(c, idx));
 
-    // Safeguard: If root document has Diwali Fest with more items than the diwali-fest entry (e.g. from legacy migration), preserve all root items
+    // Safeguard: If root document has Diwali Fest items and diwali-fest campaign items is empty, preserve root items
     const diwaliIdx = campaigns.findIndex(
       (c) => c.id === INITIAL_DIWALI_CAMPAIGN_ID || c.name.toLowerCase() === 'diwali fest'
     );
@@ -440,6 +705,9 @@ export function normalizeSeasonalConfig(raw?: any, nowMs: number = Date.now()): 
           typeof raw.bannerNotice === 'string' ? raw.bannerNotice : INITIAL_DIWALI_CAMPAIGN.bannerNotice,
         discountLabel:
           typeof raw.discountLabel === 'string' ? raw.discountLabel : INITIAL_DIWALI_CAMPAIGN.discountLabel,
+        animationEnabled: true,
+        animationType: 'glowing_diyas',
+        animationIntensity: 'medium',
         showFestivalSwitcher: Boolean(raw.showFestivalSwitcher),
         items: rootItems.length > 0 ? rootItems : INITIAL_DIWALI_ITEMS,
         updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : nowMs,

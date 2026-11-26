@@ -2,6 +2,8 @@ import {
   SeasonalCampaign,
   SeasonalConfig,
   SeasonalItemDiscount,
+  SEASONAL_ANIMATION_OPTIONS,
+  SEASONAL_ANIMATION_INTENSITIES,
   INITIAL_DIWALI_CAMPAIGN_ID,
   parseIstDateTimeToMs,
   formatEpochToIstInput,
@@ -14,6 +16,10 @@ import {
   autoDisableExpiredCampaigns,
   resolveValidSeasonalPriceForProduct,
   sanitizeSeasonalConfigForFirestore,
+  isCampaignAnimationEnabled,
+  resolveCampaignAnimationEffect,
+  resolveCampaignAnimationIntensity,
+  getCampaignAnimationSummary,
 } from './seasonal';
 import { BEDSHEETS_CATALOG } from './products';
 
@@ -89,6 +95,10 @@ function runSeasonalTests() {
 
   // 3. Creating & Customising New Campaigns + Custom Product Arrangement
   const summerCampaign = createDraftCampaign('Summer Cotton Fiesta');
+  assert(
+    isCampaignAnimationEnabled(summerCampaign) === false,
+    'Animation must be disabled by default for newly created custom campaigns'
+  );
   summerCampaign.navTitle = 'Summer Sale';
   summerCampaign.heading = 'Cool Breathable Percale Cotton for Indian Summers';
   summerCampaign.description = 'Up to 30% OFF on 100% pure combed cotton king and queen bedsheets.';
@@ -255,7 +265,58 @@ function runSeasonalTests() {
   );
   console.log('✓ Test 6 Passed: Checkout seasonal price validation and lightweight Firebase structure verified.');
 
-  console.log('\nALL 6 SEASONAL MULTI-CAMPAIGN TEST SUITES PASSED SUCCESSFULLY!');
+  // 7. Animation Settings: 9 Independent Animations, 3 Intensities, & Per-Campaign Persistence
+  assert(SEASONAL_ANIMATION_OPTIONS.length === 9, 'Must provide all 9 selectable animation effects');
+  assert(SEASONAL_ANIMATION_INTENSITIES.length === 3, 'Must provide all 3 animation intensity options');
+
+  const customBrandCamp = createDraftCampaign('Bridal Trousseau Edit');
+  assert(
+    isCampaignAnimationEnabled(customBrandCamp) === false &&
+      getCampaignAnimationSummary(customBrandCamp) === 'No Animation (Disabled)',
+    'Newly created custom campaign must have animation disabled by default'
+  );
+
+  for (const option of SEASONAL_ANIMATION_OPTIONS) {
+    for (const intensity of SEASONAL_ANIMATION_INTENSITIES) {
+      const configured = normalizeSeasonalCampaign({
+        ...customBrandCamp,
+        animationEnabled: true,
+        animationType: option.id,
+        animationIntensity: intensity.id,
+        items: [{ productId: 'bedsheet-1', discountPrice: 1299, discountPercentage: 25 }],
+      });
+      assert(isCampaignAnimationEnabled(configured) === true, `Animation should be enabled for ${option.id}`);
+      assert(
+        resolveCampaignAnimationEffect(configured) === option.id,
+        `Resolved animation effect should match ${option.id}`
+      );
+      assert(
+        resolveCampaignAnimationIntensity(configured) === intensity.id,
+        `Resolved animation intensity should match ${intensity.id}`
+      );
+      assert(
+        configured.name === 'Bridal Trousseau Edit' &&
+          configured.items.length === 1 &&
+          configured.items[0].discountPrice === 1299,
+        'Changing animation or intensity must not alter campaign text, bedsheets, or discounts'
+      );
+    }
+  }
+
+  const disabledAgain = normalizeSeasonalCampaign({
+    ...customBrandCamp,
+    animationEnabled: false,
+    animationType: 'none',
+    items: [{ productId: 'bedsheet-1', discountPrice: 1299, discountPercentage: 25 }],
+  });
+  assert(isCampaignAnimationEnabled(disabledAgain) === false, 'Disabling animation must turn off animation cleanly');
+  assert(
+    disabledAgain.items.length === 1 && disabledAgain.items[0].discountPrice === 1299,
+    'Disabling animation must preserve campaign bedsheets and discount prices'
+  );
+  console.log('✓ Test 7 Passed: Independent Animation Settings (9 animations, 3 intensities, default disabled) verified.');
+
+  console.log('\nALL 7 SEASONAL MULTI-CAMPAIGN & ANIMATION TEST SUITES PASSED SUCCESSFULLY!');
 }
 
 runSeasonalTests();

@@ -4,11 +4,16 @@ import {
   SeasonalConfig,
   SeasonalCampaign,
   SeasonalItemDiscount,
+  SeasonalAnimationEffect,
+  SeasonalAnimationIntensity,
   INITIAL_DIWALI_CAMPAIGN,
   normalizeSeasonalConfig,
   getActiveCampaigns,
   evaluateCampaignLifecycleStatus,
   computeCampaignProductPricing,
+  isCampaignAnimationEnabled,
+  resolveCampaignAnimationEffect,
+  resolveCampaignAnimationIntensity,
 } from '../data/seasonal';
 import { resolveBedsheetImage, handleImageFallback } from '../utils/imageUrl';
 import { OptimizedPicture } from './OptimizedPicture';
@@ -104,39 +109,26 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
     [currentCampaign]
   );
 
-  // Determine festival animation type ('none' disables overlay; 'auto' detects from campaign name/badge)
-  const resolvedFestival: FestiveType | 'none' = useMemo(() => {
-    const anim = currentCampaign.animationType || 'auto';
-    if (anim === 'none') return 'none';
-    if (anim === 'diwali' || anim === 'holi' || anim === 'christmas' || anim === 'eid') {
-      return anim;
-    }
-    const combined = `${currentCampaign?.name || ''} ${currentCampaign?.heading || ''} ${currentCampaign?.badge || ''} ${activeThemeId || ''}`.toLowerCase();
-    if (combined.includes('christmas') || combined.includes('xmas') || combined.includes('winter') || combined.includes('holiday')) {
-      return 'christmas';
-    }
-    if (/\b(holi|gulal|rang|dhuleti)\b/i.test(combined) || combined.includes('colors of joy')) {
-      return 'holi';
-    }
-    if (combined.includes('eid') || combined.includes('mubarak') || combined.includes('ramadan')) {
-      return 'eid';
-    }
-    return 'diwali';
-  }, [currentCampaign.animationType, currentCampaign.name, currentCampaign.heading, currentCampaign.badge, activeThemeId]);
-
-  const [currentFestival, setCurrentFestival] = useState<FestiveType>(
-    resolvedFestival === 'none' ? 'diwali' : resolvedFestival
+  const animationEnabled = useMemo(
+    () => isCampaignAnimationEnabled(currentCampaign),
+    [currentCampaign]
   );
-  const [isAnimationActive, setIsAnimationActive] = useState<boolean>(resolvedFestival !== 'none');
+
+  const resolvedAnimationEffect: SeasonalAnimationEffect = useMemo(
+    () => resolveCampaignAnimationEffect(currentCampaign),
+    [currentCampaign]
+  );
+
+  const resolvedAnimationIntensity: SeasonalAnimationIntensity = useMemo(
+    () => resolveCampaignAnimationIntensity(currentCampaign),
+    [currentCampaign]
+  );
+
+  const [currentEffect, setCurrentEffect] = useState<SeasonalAnimationEffect>(resolvedAnimationEffect);
 
   useEffect(() => {
-    if (resolvedFestival === 'none') {
-      setIsAnimationActive(false);
-    } else {
-      setCurrentFestival(resolvedFestival);
-      setIsAnimationActive(true);
-    }
-  }, [resolvedFestival]);
+    setCurrentEffect(resolvedAnimationEffect);
+  }, [resolvedAnimationEffect]);
 
   // Custom colors configured on this campaign
   const pageBgColor = currentCampaign.backgroundColor?.trim() || 'var(--color-background, #FAF7F2)';
@@ -306,29 +298,32 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
 
       {/* Hero Header Section */}
       <section className="relative overflow-hidden pt-8 pb-12 sm:pt-14 sm:pb-16 border-b border-[var(--color-border,#EAE2D5)]">
-        {/* Dynamic Festive Atmospheric Backdrop Aura */}
-        {isAnimationActive && currentFestival === 'diwali' && (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/15 via-orange-400/5 to-transparent pointer-events-none transition-opacity duration-700" />
+        {/* Dynamic Festive Atmospheric Backdrop Aura (only when animation is enabled) */}
+        {animationEnabled && (currentEffect === 'glowing_diyas' || currentEffect === 'golden_sparkles') && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/12 via-orange-400/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
-        {isAnimationActive && currentFestival === 'holi' && (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-pink-400/15 via-amber-300/10 to-purple-400/15 pointer-events-none transition-opacity duration-700" />
+        {animationEnabled && currentEffect === 'holi_colours' && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-pink-400/12 via-amber-300/8 to-purple-400/12 pointer-events-none transition-opacity duration-500" />
         )}
-        {isAnimationActive && currentFestival === 'christmas' && (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-400/10 via-teal-300/5 to-rose-400/10 pointer-events-none transition-opacity duration-700" />
+        {animationEnabled && currentEffect === 'snowfall' && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-300/12 via-teal-200/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
-        {isAnimationActive && currentFestival === 'eid' && (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-500/12 via-amber-300/8 to-transparent pointer-events-none transition-opacity duration-700" />
+        {animationEnabled && currentEffect === 'crescent_moon_stars' && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-500/10 via-amber-300/6 to-transparent pointer-events-none transition-opacity duration-500" />
+        )}
+        {animationEnabled && (currentEffect === 'flower_petals' || currentEffect === 'floating_hearts') && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-rose-400/10 via-amber-200/5 to-transparent pointer-events-none transition-opacity duration-500" />
         )}
 
-        {/* Festive Canvas Animation Overlay (Optional per campaign) */}
-        {resolvedFestival !== 'none' && (
+        {/* Lightweight CSS Seasonal Animation Overlay (Not mounted when animation is disabled) */}
+        {animationEnabled && (
           <FestiveAnimationOverlay
-            festivalType={currentFestival}
-            isActive={isAnimationActive}
-            onFestivalChange={(type) => setCurrentFestival(type)}
+            animationEffect={currentEffect}
+            intensity={resolvedAnimationIntensity}
+            isActive={true}
+            onFestivalChange={(type) => setCurrentEffect(type)}
             showControls={true}
-            showSwitcher={isOwnerMode || currentCampaign?.showFestivalSwitcher === true}
-            enableInteraction={true}
+            showSwitcher={Boolean(currentCampaign?.showFestivalSwitcher)}
           />
         )}
 
@@ -359,20 +354,8 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
                 color: primaryBtnColor,
               }}
             >
-              {resolvedFestival === 'diwali' ? (
-                <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-spin" />
-              ) : resolvedFestival === 'holi' ? (
-                <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-pink-500 via-amber-400 to-purple-500 animate-pulse" />
-              ) : (
-                <Gift className="w-3.5 h-3.5 text-amber-600" />
-              )}
-              <span>
-                {resolvedFestival === 'diwali' && (!currentCampaign.badge || currentCampaign.badge === 'Seasonal Special')
-                  ? 'Diwali Festival of Lights'
-                  : resolvedFestival === 'holi' && (!currentCampaign.badge || currentCampaign.badge === 'Seasonal Special')
-                  ? 'Holi Colors of Joy'
-                  : currentCampaign.badge || 'Seasonal Special'}
-              </span>
+              <Gift className="w-3.5 h-3.5 text-amber-600" />
+              <span>{currentCampaign.badge || 'Seasonal Special'}</span>
               {currentCampaign.discountLabel && (
                 <>
                   <span className="opacity-30">·</span>
@@ -381,7 +364,7 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
               )}
             </motion.div>
 
-            {/* Dynamic Page Heading with Festive Accents */}
+            {/* Dynamic Page Heading */}
             <motion.h1
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
@@ -389,39 +372,7 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
               className="font-serif-luxury text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight flex items-center justify-center gap-2 sm:gap-3 flex-wrap"
               style={{ color: pageTextColor }}
             >
-              {resolvedFestival === 'diwali' && (
-                <span className="text-amber-500 drop-shadow-xs animate-pulse text-2xl sm:text-4xl" title="Diwali Diya Flame">
-                  🪔
-                </span>
-              )}
-              {resolvedFestival === 'holi' && (
-                <span className="text-pink-500 drop-shadow-xs text-2xl sm:text-4xl animate-bounce" title="Holi Gulal Colors">
-                  🎨
-                </span>
-              )}
-              {resolvedFestival === 'christmas' && (
-                <span className="text-emerald-600 drop-shadow-xs text-2xl sm:text-4xl" title="Winter Holiday Star">
-                  🎄
-                </span>
-              )}
-              {resolvedFestival === 'eid' && (
-                <span className="text-emerald-700 drop-shadow-xs text-2xl sm:text-4xl" title="Crescent Moon">
-                  🌙
-                </span>
-              )}
-
               <span>{currentCampaign.heading || currentCampaign.name || 'Festive Offers & Deals'}</span>
-
-              {resolvedFestival === 'diwali' && (
-                <span className="text-amber-500 drop-shadow-xs animate-pulse text-2xl sm:text-4xl" title="Diwali Sparkler">
-                  ✨
-                </span>
-              )}
-              {resolvedFestival === 'holi' && (
-                <span className="text-amber-500 drop-shadow-xs text-2xl sm:text-4xl animate-pulse" title="Gulal Marigold">
-                  🌸
-                </span>
-              )}
             </motion.h1>
 
             {/* Tagline */}

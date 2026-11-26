@@ -1,686 +1,567 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Sparkles, X, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import {
+  SeasonalAnimationEffect,
+  SeasonalAnimationIntensity,
+  SEASONAL_ANIMATION_OPTIONS,
+  SEASONAL_ANIMATION_INTENSITIES,
+} from '../data/seasonal';
 
-export type FestiveType = 'diwali' | 'holi' | 'christmas' | 'eid';
+export type FestiveType = 'diwali' | 'holi' | 'christmas' | 'eid' | SeasonalAnimationEffect;
 
 interface FestiveAnimationOverlayProps {
   festivalType?: FestiveType;
+  animationEffect?: SeasonalAnimationEffect;
+  intensity?: SeasonalAnimationIntensity;
   isActive?: boolean;
   className?: string;
   enableInteraction?: boolean;
-  onFestivalChange?: (type: FestiveType) => void;
+  onFestivalChange?: (type: SeasonalAnimationEffect) => void;
   showControls?: boolean;
-  showSwitcher?: boolean; // Controls whether Diwali/Holi/Winter/Eid switcher buttons are shown (Admin setting)
+  showSwitcher?: boolean;
 }
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
+interface CssParticleSpec {
+  id: number;
+  leftPct: number;
+  topPct: number;
+  sizePx: number;
+  durationSec: number;
+  delaySec: number;
+  driftPx: number;
   color: string;
-  alpha: number;
-  decay: number;
-  gravity: number;
-  drag: number;
-  type: 'spark' | 'ember' | 'ring' | 'star' | 'powder' | 'snow' | 'splash';
-  flicker?: boolean;
-  angle?: number;
-  spin?: number;
-  wobble?: number;
-  wobbleSpeed?: number;
+  secondaryColor?: string;
+  opacity: number;
+  rotateDeg: number;
 }
 
-// Authentic celebratory color palettes
-const DIWALI_COLORS = [
-  '#FFD700', // Gold
-  '#FFA500', // Warm Amber
-  '#FF6B35', // Saffron Flare
-  '#FF3366', // Festive Ruby
-  '#FFDF73', // Champagne Sparkle
-  '#FFE600', // Radiant Yellow
-  '#FFFFFF', // White Flash
-];
+function mapLegacyToEffect(type?: FestiveType, explicitEffect?: SeasonalAnimationEffect): SeasonalAnimationEffect {
+  if (explicitEffect) return explicitEffect;
+  switch (type) {
+    case 'snowfall':
+    case 'christmas':
+      return 'snowfall';
+    case 'glowing_diyas':
+    case 'diwali':
+      return 'glowing_diyas';
+    case 'flower_petals':
+      return 'flower_petals';
+    case 'golden_sparkles':
+      return 'golden_sparkles';
+    case 'holi_colours':
+    case 'holi':
+      return 'holi_colours';
+    case 'confetti':
+      return 'confetti';
+    case 'crescent_moon_stars':
+    case 'eid':
+      return 'crescent_moon_stars';
+    case 'floating_hearts':
+      return 'floating_hearts';
+    case 'floating_particles':
+      return 'floating_particles';
+    default:
+      return 'golden_sparkles';
+  }
+}
 
-const HOLI_COLORS = [
-  '#EC4899', // Gulal Pink
-  '#F43F5E', // Rose Crimson
-  '#F59E0B', // Marigold Yellow
-  '#8B5CF6', // Gulal Violet
-  '#06B6D4', // Turquoise Blue
-  '#10B981', // Spring Green
-  '#FB923C', // Saffron Orange
-];
+const PALETTES: Record<SeasonalAnimationEffect, string[]> = {
+  snowfall: ['#FFFFFF', '#E0F2FE', '#F0F9FF', '#BAE6FD'],
+  glowing_diyas: ['#F59E0B', '#D97706', '#FBBF24', '#EA580C', '#FDE68A'],
+  flower_petals: ['#E11D48', '#F43F5E', '#FB7185', '#F59E0B', '#FDA4AF'],
+  golden_sparkles: ['#D97706', '#F59E0B', '#C29E57', '#FBBF24', '#8C2E46'],
+  holi_colours: ['#EC4899', '#F59E0B', '#8B5CF6', '#10B981', '#06B6D4', '#F43F5E'],
+  confetti: ['#8C2E46', '#C29E57', '#F59E0B', '#10B981', '#EC4899', '#3B82F6'],
+  crescent_moon_stars: ['#10B981', '#F59E0B', '#C29E57', '#34D399', '#FBBF24'],
+  floating_hearts: ['#8C2E46', '#E11D48', '#BE123C', '#C29E57', '#F43F5E'],
+  floating_particles: ['#C29E57', '#DEC89B', '#A8823B', '#8C2E46', '#D4AF37'],
+};
 
-const CHRISTMAS_COLORS = [
-  '#FFFFFF', // Pure Snow
-  '#E0F2FE', // Ice Blue
-  '#FDE047', // Golden Star
-  '#F87171', // Berry Red
-  '#4ADE80', // Pine Green
-];
-
-const EID_COLORS = [
-  '#34D399', // Emerald
-  '#10B981', // Deep Jade
-  '#FBBF24', // Crescent Gold
-  '#FDE68A', // Luminous Ivory
-  '#FFFFFF', // Star White
-];
+/**
+ * Deterministic pseudo-random generator so SSR/prerendering and React re-renders stay stable and flicker-free.
+ */
+function seededUnit(seed: number): number {
+  const x = Math.sin(seed * 9999.91) * 10000;
+  return x - Math.floor(x);
+}
 
 export const FestiveAnimationOverlay: React.FC<FestiveAnimationOverlayProps> = ({
-  festivalType = 'diwali',
+  festivalType,
+  animationEffect,
+  intensity = 'medium',
   isActive = true,
   className = '',
-  enableInteraction = true,
   onFestivalChange,
-  showControls = true,
+  showControls = false,
   showSwitcher = false,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const particlesRef = useRef<Particle[]>([]);
-  const animFrameRef = useRef<number | null>(null);
-  const lastAutoBurstRef = useRef<number>(0);
-  const [isAnimationEnabled, setIsAnimationEnabled] = useState(isActive);
-  const [currentFestival, setCurrentFestival] = useState<FestiveType>(festivalType);
-  const [showInteractiveTip, setShowInteractiveTip] = useState(true);
-
-  // Sync prop changes
-  useEffect(() => {
-    setCurrentFestival(festivalType);
-  }, [festivalType]);
+  const resolvedEffect = mapLegacyToEffect(festivalType, animationEffect);
+  const [currentEffect, setCurrentEffect] = useState<SeasonalAnimationEffect>(resolvedEffect);
+  const [isPausedByVisitor, setIsPausedByVisitor] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
-    setIsAnimationEnabled(isActive);
-  }, [isActive]);
+    setCurrentEffect(resolvedEffect);
+  }, [resolvedEffect]);
 
-  // Dismiss hint after 6 seconds
+  // Respect OS/Browser prefers-reduced-motion accessibility preference
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowInteractiveTip(false);
-    }, 6000);
-    return () => clearTimeout(timer);
-  }, [currentFestival]);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
 
-  // Sound effect simulation using subtle Web Audio synthesizer (silently falls back if blocked)
-  const playFestiveSound = useCallback((type: FestiveType) => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      if (type === 'diwali') {
-        // Subtle crackle pop
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      } else if (type === 'holi') {
-        // Soft splash puff
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
-        gain.gain.setValueAtTime(0.04, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      } else {
-        // Twinkle chime
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(1760, now + 0.18);
-        gain.gain.setValueAtTime(0.03, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      }
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.22);
-      setTimeout(() => ctx.close().catch(() => {}), 300);
-    } catch {
-      // Audio autoplay restrictions or unsupported
+    const handleChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches);
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', handleChange);
+      return () => mq.removeEventListener('change', handleChange);
     }
   }, []);
 
-  // Spawn a Diwali Cracker Burst
-  const spawnDiwaliBurst = useCallback((originX: number, originY: number, count = 22, isManual = false) => {
-    const newParticles: Particle[] = [];
+  // Do not load or mount animation assets when animation is disabled
+  if (!isActive) {
+    return null;
+  }
 
-    // Shockwave ring for punchy feel
-    newParticles.push({
-      x: originX,
-      y: originY,
-      vx: 0,
-      vy: 0,
-      size: 4,
-      color: '#FFD700',
-      alpha: 0.85,
-      decay: 0.05,
-      gravity: 0,
-      drag: 1,
-      type: 'ring',
-    });
+  const intensitySpec =
+    SEASONAL_ANIMATION_INTENSITIES.find((i) => i.id === intensity) || SEASONAL_ANIMATION_INTENSITIES[1];
+  const particleCount = prefersReducedMotion ? 0 : intensitySpec.particleCount;
 
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const speed = (isManual ? 3.5 : 2.5) + Math.random() * 4.5;
-      const color = DIWALI_COLORS[Math.floor(Math.random() * DIWALI_COLORS.length)];
-      const isStar = Math.random() > 0.6;
+  const particles = useMemo<CssParticleSpec[]>(() => {
+    if (particleCount <= 0) return [];
+    const palette = PALETTES[currentEffect] || PALETTES.golden_sparkles;
+    const list: CssParticleSpec[] = [];
 
-      newParticles.push({
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: isStar ? 3 + Math.random() * 2.5 : 2 + Math.random() * 2,
+    for (let i = 0; i < particleCount; i++) {
+      const r1 = seededUnit(i * 13 + 1);
+      const r2 = seededUnit(i * 29 + 7);
+      const r3 = seededUnit(i * 47 + 19);
+      const r4 = seededUnit(i * 71 + 31);
+      const r5 = seededUnit(i * 97 + 53);
+
+      const leftPct = Math.round((3 + r1 * 94) * 10) / 10;
+      const topPct = Math.round((4 + r2 * 86) * 10) / 10;
+      const color = palette[i % palette.length];
+      const secondaryColor = palette[(i + 1) % palette.length];
+
+      let sizePx = Math.round(7 + r3 * 9);
+      let durationSec = Math.round((6 + r4 * 7) * 10) / 10;
+      if (intensity === 'high') {
+        durationSec = Math.max(4.5, Math.round(durationSec * 0.85 * 10) / 10);
+      } else if (intensity === 'subtle') {
+        durationSec = Math.round(durationSec * 1.2 * 10) / 10;
+      }
+
+      if (currentEffect === 'holi_colours') {
+        sizePx = Math.round(28 + r3 * 42);
+      } else if (currentEffect === 'glowing_diyas') {
+        sizePx = Math.round(14 + r3 * 12);
+      } else if (currentEffect === 'flower_petals' || currentEffect === 'floating_hearts') {
+        sizePx = Math.round(11 + r3 * 10);
+      } else if (currentEffect === 'floating_particles') {
+        sizePx = Math.round(4 + r3 * 6);
+      }
+
+      const baseOpacity =
+        intensity === 'subtle' ? 0.38 + r5 * 0.22 : intensity === 'high' ? 0.58 + r5 * 0.3 : 0.48 + r5 * 0.25;
+
+      list.push({
+        id: i,
+        leftPct,
+        topPct,
+        sizePx,
+        durationSec,
+        delaySec: Math.round(r2 * 6 * 10) / 10,
+        driftPx: Math.round((r5 - 0.5) * 44),
         color,
-        alpha: 0.95,
-        decay: 0.015 + Math.random() * 0.02,
-        gravity: 0.07,
-        drag: 0.965,
-        type: isStar ? 'star' : 'spark',
-        flicker: true,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.2,
+        secondaryColor,
+        opacity: Math.round(baseOpacity * 100) / 100,
+        rotateDeg: Math.round(r4 * 360),
       });
     }
 
-    // Additional floating embers
-    for (let i = 0; i < 4; i++) {
-      newParticles.push({
-        x: originX + (Math.random() - 0.5) * 15,
-        y: originY + (Math.random() - 0.5) * 15,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: -0.5 - Math.random() * 1.5,
-        size: 2 + Math.random() * 2,
-        color: '#FFA500',
-        alpha: 0.8,
-        decay: 0.008 + Math.random() * 0.01,
-        gravity: -0.02,
-        drag: 0.98,
-        type: 'ember',
-        wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.05 + Math.random() * 0.05,
-      });
-    }
+    return list;
+  }, [currentEffect, particleCount, intensity]);
 
-    particlesRef.current.push(...newParticles);
-    if (isManual) {
-      playFestiveSound('diwali');
-    }
-  }, [playFestiveSound]);
-
-  // Spawn a Holi Gulal Color Splash
-  const spawnHoliSplash = useCallback((originX: number, originY: number, count = 20, isManual = false) => {
-    const newParticles: Particle[] = [];
-    const baseColors = [
-      HOLI_COLORS[Math.floor(Math.random() * HOLI_COLORS.length)],
-      HOLI_COLORS[Math.floor(Math.random() * HOLI_COLORS.length)],
-    ];
-
-    // Central watercolor bloom splash
-    newParticles.push({
-      x: originX,
-      y: originY,
-      vx: 0,
-      vy: 0,
-      size: isManual ? 18 : 12,
-      color: baseColors[0],
-      alpha: 0.55,
-      decay: 0.025,
-      gravity: 0,
-      drag: 1,
-      type: 'splash',
-    });
-
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-      const speed = (isManual ? 3 : 2) + Math.random() * 3.5;
-      const color = baseColors[Math.floor(Math.random() * baseColors.length)];
-
-      newParticles.push({
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: 3.5 + Math.random() * 5,
-        color,
-        alpha: 0.85,
-        decay: 0.015 + Math.random() * 0.02,
-        gravity: 0.04,
-        drag: 0.95,
-        type: 'powder',
-        wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.06,
-      });
-    }
-
-    particlesRef.current.push(...newParticles);
-    if (isManual) {
-      playFestiveSound('holi');
-    }
-  }, [playFestiveSound]);
-
-  // Spawn Christmas / Winter Snow & Stars
-  const spawnWinterBurst = useCallback((originX: number, originY: number, isManual = false) => {
-    const newParticles: Particle[] = [];
-    const count = isManual ? 18 : 10;
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1 + Math.random() * 3;
-      const color = CHRISTMAS_COLORS[Math.floor(Math.random() * CHRISTMAS_COLORS.length)];
-
-      newParticles.push({
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: 2.5 + Math.random() * 3.5,
-        color,
-        alpha: 0.9,
-        decay: 0.012 + Math.random() * 0.015,
-        gravity: 0.03,
-        drag: 0.97,
-        type: 'snow',
-        angle: Math.random() * Math.PI * 2,
-        spin: 0.05,
-      });
-    }
-    particlesRef.current.push(...newParticles);
-    if (isManual) {
-      playFestiveSound('christmas');
-    }
-  }, [playFestiveSound]);
-
-  // Spawn Eid Starlight
-  const spawnEidBurst = useCallback((originX: number, originY: number, isManual = false) => {
-    const newParticles: Particle[] = [];
-    const count = isManual ? 20 : 12;
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count;
-      const speed = 2 + Math.random() * 3;
-      const color = EID_COLORS[Math.floor(Math.random() * EID_COLORS.length)];
-
-      newParticles.push({
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        size: 3 + Math.random() * 2,
-        color,
-        alpha: 0.9,
-        decay: 0.015 + Math.random() * 0.02,
-        gravity: 0.03,
-        drag: 0.97,
-        type: 'star',
-        angle: Math.random() * Math.PI * 2,
-        spin: 0.04,
-      });
-    }
-    particlesRef.current.push(...newParticles);
-    if (isManual) {
-      playFestiveSound('eid');
-    }
-  }, [playFestiveSound]);
-
-  // General burst dispatcher based on current festival
-  const triggerBurst = useCallback(
-    (x: number, y: number, isManual = false) => {
-      if (currentFestival === 'diwali') {
-        spawnDiwaliBurst(x, y, isManual ? 26 : 18, isManual);
-      } else if (currentFestival === 'holi') {
-        spawnHoliSplash(x, y, isManual ? 22 : 14, isManual);
-      } else if (currentFestival === 'christmas') {
-        spawnWinterBurst(x, y, isManual);
-      } else if (currentFestival === 'eid') {
-        spawnEidBurst(x, y, isManual);
-      }
-    },
-    [currentFestival, spawnDiwaliBurst, spawnHoliSplash, spawnWinterBurst, spawnEidBurst]
-  );
-
-  // Resize canvas according to container
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const handleResize = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const rect = parent.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2); // Cap at 2 for smooth performance
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `${rect.height}px`;
-
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(dpr, dpr);
-      }
-    };
-
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Main 60fps Animation Loop
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let isRunning = true;
-
-    const render = (time: number) => {
-      if (!isRunning) return;
-
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-
-      // Clear canvas with transparent clearRect
-      ctx.clearRect(0, 0, width, height);
-
-      // Periodic automatic ambient bursts (every 2.8 to 4.2 seconds) if animation enabled
-      if (isAnimationEnabled && width > 0 && height > 0) {
-        if (!lastAutoBurstRef.current || time - lastAutoBurstRef.current > 3200) {
-          lastAutoBurstRef.current = time;
-          // Pick a pleasant background location
-          const autoX = width * (0.15 + Math.random() * 0.7);
-          const autoY = height * (0.15 + Math.random() * 0.45);
-          triggerBurst(autoX, autoY, false);
-        }
-      }
-
-      // Update and draw particles
-      const particles = particlesRef.current;
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-
-        // Apply physics
-        p.vx *= p.drag;
-        p.vy = p.vy * p.drag + p.gravity;
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Wobble for embers and powder
-        if (p.wobble !== undefined && p.wobbleSpeed !== undefined) {
-          p.wobble += p.wobbleSpeed;
-          p.x += Math.sin(p.wobble) * 0.4;
-        }
-
-        // Spin
-        if (p.angle !== undefined && p.spin !== undefined) {
-          p.angle += p.spin;
-        }
-
-        // Decay alpha
-        p.alpha -= p.decay;
-
-        if (p.alpha <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
-
-        if (p.type === 'ring') {
-          // Expanding celebratory shockwave ring
-          p.size += 2.2;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        } else if (p.type === 'splash') {
-          // Soft watercolor gulal bloom
-          p.size += 1.4;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.filter = 'blur(6px)';
-          ctx.fill();
-        } else if (p.type === 'powder') {
-          // Soft organic gulal powder fleck
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.shadowBlur = 6;
-          ctx.shadowColor = p.color;
-          ctx.fill();
-        } else if (p.type === 'star') {
-          // Twinkling four-point festive sparkle star
-          ctx.translate(p.x, p.y);
-          if (p.angle !== undefined) ctx.rotate(p.angle);
-          ctx.fillStyle = p.color;
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = p.color;
-
-          ctx.beginPath();
-          const r = p.size * 1.5;
-          ctx.moveTo(0, -r);
-          ctx.quadraticCurveTo(0, 0, r, 0);
-          ctx.quadraticCurveTo(0, 0, 0, r);
-          ctx.quadraticCurveTo(0, 0, -r, 0);
-          ctx.quadraticCurveTo(0, 0, 0, -r);
-          ctx.fill();
-        } else if (p.type === 'snow') {
-          // Crystalline winter snowflake particle
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.shadowBlur = 4;
-          ctx.shadowColor = '#FFFFFF';
-          ctx.fill();
-        } else {
-          // Default sparkler / ember dot with glow
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          if (p.flicker && Math.random() > 0.5) {
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = p.color;
-          }
-          ctx.fill();
-        }
-
-        ctx.restore();
-      }
-
-      animFrameRef.current = requestAnimationFrame(render);
-    };
-
-    animFrameRef.current = requestAnimationFrame(render);
-
-    return () => {
-      isRunning = false;
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
-    };
-  }, [isAnimationEnabled, triggerBurst]);
-
-  // Handle user clicks / taps on the container to trigger playful interactive bursts
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!enableInteraction || !isAnimationEnabled) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      triggerBurst(x, y, true);
-    },
-    [enableInteraction, isAnimationEnabled, triggerBurst]
-  );
-
-  // Touch event handler specifically for mobile browsers
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      if (!enableInteraction || !isAnimationEnabled) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (e.touches && e.touches.length > 0) {
-        for (let i = 0; i < Math.min(e.touches.length, 3); i++) {
-          const touch = e.touches[i];
-          const x = touch.clientX - rect.left;
-          const y = touch.clientY - rect.top;
-          triggerBurst(x, y, true);
-        }
-      }
-    },
-    [enableInteraction, isAnimationEnabled, triggerBurst]
-  );
-
-  const handleSelectFestival = (type: FestiveType) => {
-    setCurrentFestival(type);
-    if (onFestivalChange) {
-      onFestivalChange(type);
-    }
-    // Fire a celebratory burst when user switches
-    const canvas = canvasRef.current;
-    if (canvas) {
-      triggerBurst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, true);
-    }
-  };
+  const currentMeta =
+    SEASONAL_ANIMATION_OPTIONS.find((o) => o.id === currentEffect) || SEASONAL_ANIMATION_OPTIONS[3];
 
   return (
     <div
-      onPointerDown={handlePointerDown}
-      onTouchStart={handleTouchStart}
+      aria-hidden="true"
+      data-testid="seasonal-animation-overlay"
+      data-animation-effect={currentEffect}
+      data-animation-intensity={intensity}
       className={`absolute inset-0 overflow-hidden pointer-events-none select-none ${className}`}
-      style={{ zIndex: 6, touchAction: 'pan-y' }}
+      style={{ zIndex: 4 }}
     >
-      {/* 60fps Hardware-Accelerated Canvas for Mobile & Desktop */}
-      <canvas
-        ref={canvasRef}
-        className="w-full h-full block"
-        style={{ pointerEvents: 'none' }}
-      />
-
-      {/* Interactive Touch/Click Catcher Area (Transparent, pointer-events-auto for mobile taps and desktop clicks) */}
-      {enableInteraction && (
-        <div
-          onTouchStart={handleTouchStart}
-          className="absolute inset-0 pointer-events-auto cursor-crosshair opacity-0"
-          style={{ touchAction: 'pan-y' }}
-          title={
-            currentFestival === 'diwali'
-              ? 'Tap to burst golden sparkler crackers!'
-              : currentFestival === 'holi'
-              ? 'Tap to splash vibrant Holi gulal colours!'
-              : 'Tap to trigger celebratory sparkles!'
+      {/* Lightweight Compositor-Only CSS Keyframes (transform & opacity only) */}
+      <style>{`
+        @keyframes cnFallDrift {
+          0% {
+            transform: translate3d(0, -28px, 0) rotate(0deg);
+            opacity: 0;
           }
-        />
-      )}
+          15% {
+            opacity: var(--cn-p-opacity, 0.65);
+          }
+          85% {
+            opacity: var(--cn-p-opacity, 0.65);
+          }
+          100% {
+            transform: translate3d(var(--cn-p-drift, 18px), 420px, 0) rotate(260deg);
+            opacity: 0;
+          }
+        }
 
-      {/* Minimal Festive Badge & Interactive Controls Bar */}
-      {showControls && (
-        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20 pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-          {/* Festival Switcher Chips (Only shown if showSwitcher is true - e.g., in Admin or when explicitly enabled) */}
-          {showSwitcher && (
-            <div className="bg-white/90 backdrop-blur-md border border-[#EAE2D5] shadow-xs rounded-full p-0.5 sm:p-1 flex items-center gap-0.5 sm:gap-1 text-[10px] sm:text-[11px] font-semibold text-[#2C2420]">
-              <button
-                type="button"
-                onClick={() => handleSelectFestival('diwali')}
-                className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
-                  currentFestival === 'diwali'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold shadow-2xs'
-                    : 'text-[#6B5D55] hover:text-[#2C2420]'
-                }`}
-                title="Diwali Sparklers & Golden Crackers"
-              >
-                <span>🪔</span>
-                <span className="inline sm:inline">Diwali</span>
-              </button>
+        @keyframes cnRiseFloat {
+          0% {
+            transform: translate3d(0, 36px, 0) scale(0.85);
+            opacity: 0;
+          }
+          20% {
+            opacity: var(--cn-p-opacity, 0.65);
+          }
+          80% {
+            opacity: var(--cn-p-opacity, 0.65);
+          }
+          100% {
+            transform: translate3d(var(--cn-p-drift, -16px), -210px, 0) scale(1.08);
+            opacity: 0;
+          }
+        }
 
-              <button
-                type="button"
-                onClick={() => handleSelectFestival('holi')}
-                className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
-                  currentFestival === 'holi'
-                    ? 'bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 text-white font-bold shadow-2xs'
-                    : 'text-[#6B5D55] hover:text-[#2C2420]'
-                }`}
-                title="Holi Colors & Gulal Splashes"
-              >
-                <span>🎨</span>
-                <span className="inline sm:inline">Holi</span>
-              </button>
+        @keyframes cnTwinklePulse {
+          0%, 100% {
+            transform: scale(0.55) rotate(0deg);
+            opacity: 0.15;
+          }
+          50% {
+            transform: scale(1.15) rotate(25deg);
+            opacity: var(--cn-p-opacity, 0.8);
+          }
+        }
 
-              <button
-                type="button"
-                onClick={() => handleSelectFestival('christmas')}
-                className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
-                  currentFestival === 'christmas'
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-bold shadow-2xs'
-                    : 'text-[#6B5D55] hover:text-[#2C2420]'
-                }`}
-                title="Winter Snow & Golden Stars"
-              >
-                <span>🎄</span>
-                <span className="hidden sm:inline">Winter</span>
-              </button>
+        @keyframes cnDiyaFlicker {
+          0%, 100% {
+            transform: translate3d(0, 0, 0) scale(0.95);
+            opacity: var(--cn-p-opacity, 0.75);
+          }
+          50% {
+            transform: translate3d(0, -4px, 0) scale(1.08);
+            opacity: calc(var(--cn-p-opacity, 0.75) * 1.15);
+          }
+        }
 
-              <button
-                type="button"
-                onClick={() => handleSelectFestival('eid')}
-                className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${
-                  currentFestival === 'eid'
-                    ? 'bg-gradient-to-r from-emerald-700 to-amber-500 text-white font-bold shadow-2xs'
-                    : 'text-[#6B5D55] hover:text-[#2C2420]'
-                }`}
-                title="Eid Mubarak Crescent Starlight"
-              >
-                <span>🌙</span>
-                <span className="hidden sm:inline">Eid</span>
-              </button>
-            </div>
-          )}
+        @keyframes cnHoliBloom {
+          0%, 100% {
+            transform: translate3d(0, 0, 0) scale(0.82);
+            opacity: 0.12;
+          }
+          50% {
+            transform: translate3d(var(--cn-p-drift, 14px), -12px, 0) scale(1.22);
+            opacity: calc(var(--cn-p-opacity, 0.55) * 0.65);
+          }
+        }
 
-          {/* Animation Toggle Pill (Minimal & Respectful of User Preference) */}
-          <button
-            type="button"
-            onClick={() => setIsAnimationEnabled(!isAnimationEnabled)}
-            className={`p-1 sm:px-2.5 sm:py-1 rounded-full border text-[10px] sm:text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer backdrop-blur-md shadow-xs ${
-              isAnimationEnabled
-                ? 'bg-amber-50/90 border-amber-300 text-amber-900'
-                : 'bg-white/80 border-[#EAE2D5] text-[#7A6458]'
-            }`}
-            title={isAnimationEnabled ? 'Pause Festive Animation' : 'Resume Festive Animation'}
-          >
-            <Sparkles className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${isAnimationEnabled ? 'text-amber-500 animate-spin' : 'text-[#7A6458]'}`} />
-            <span className="inline">{isAnimationEnabled ? 'ON' : 'Paused'}</span>
-          </button>
+        @media (prefers-reduced-motion: reduce) {
+          .cn-seasonal-particle {
+            animation: none !important;
+            opacity: 0.25 !important;
+          }
+        }
+      `}</style>
+
+      {/* Ambient Crescent Moon & Diya Base Accents */}
+      {!isPausedByVisitor && !prefersReducedMotion && currentEffect === 'crescent_moon_stars' && (
+        <div
+          className="absolute top-6 left-8 sm:top-10 sm:left-16 pointer-events-none opacity-65"
+          style={{
+            animation: 'cnDiyaFlicker 5.5s ease-in-out infinite',
+          }}
+        >
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+            <path
+              d="M31.5 7C22.3873 7 15 14.3873 15 23.5C15 32.6127 22.3873 40 31.5 40C34.7 40 37.68 39.08 40.2 37.5C36.8 40.3 32.4 42 27.5 42C16.7304 42 8 33.2696 8 22.5C8 11.7304 16.7304 3 27.5 3C30.4 3 33.15 3.63 35.6 4.77C34.28 4.27 32.92 7 31.5 7Z"
+              fill="#D97706"
+              fillOpacity="0.45"
+            />
+          </svg>
         </div>
       )}
 
-      {/* Playful Floating Interactive Hint (Auto-dismisses) */}
-      {showInteractiveTip && isAnimationEnabled && (
-        <div className="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 pointer-events-auto bg-[#2C2420]/85 text-white backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11px] font-medium tracking-wide flex items-center gap-1.5 sm:gap-2 shadow-lg border border-amber-400/30 animate-in fade-in slide-in-from-bottom-2 duration-300 max-w-[90%] truncate">
-          <span className="text-amber-300">✨</span>
-          <span className="truncate">
-            {currentFestival === 'diwali'
-              ? 'Tap anywhere for Diwali crackers!'
-              : currentFestival === 'holi'
-              ? 'Tap anywhere for Holi gulal colors!'
-              : 'Tap anywhere for festive sparkles!'}
-          </span>
+      {/* CSS Particle Elements */}
+      {!isPausedByVisitor &&
+        particles.map((p) => {
+          const cssVars = {
+            '--cn-p-opacity': p.opacity,
+            '--cn-p-drift': `${p.driftPx}px`,
+          } as React.CSSProperties;
+
+          // 1. SNOWFALL
+          if (currentEffect === 'snowfall') {
+            return (
+              <span
+                key={p.id}
+                className="cn-seasonal-particle absolute rounded-full pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `-5%`,
+                  width: `${p.sizePx}px`,
+                  height: `${p.sizePx}px`,
+                  backgroundColor: p.color,
+                  boxShadow: `0 0 ${Math.round(p.sizePx * 0.8)}px rgba(186, 230, 253, 0.85)`,
+                  border: '1px solid rgba(186, 230, 253, 0.9)',
+                  animation: `cnFallDrift ${p.durationSec}s linear ${p.delaySec}s infinite`,
+                }}
+              />
+            );
+          }
+
+          // 2. GLOWING DIYAS
+          if (currentEffect === 'glowing_diyas') {
+            const isDiyaLamp = p.id % 3 === 0;
+            if (isDiyaLamp) {
+              return (
+                <div
+                  key={p.id}
+                  className="cn-seasonal-particle absolute pointer-events-none flex flex-col items-center"
+                  style={{
+                    ...cssVars,
+                    left: `${p.leftPct}%`,
+                    top: `${25 + (p.topPct * 0.65)}%`,
+                    animation: `cnDiyaFlicker ${Math.max(2.6, p.durationSec * 0.45)}s ease-in-out ${p.delaySec}s infinite`,
+                  }}
+                >
+                  {/* Golden Flame */}
+                  <span
+                    style={{
+                      width: `${Math.max(6, Math.round(p.sizePx * 0.45))}px`,
+                      height: `${Math.max(9, Math.round(p.sizePx * 0.72))}px`,
+                      background: 'radial-gradient(circle, #FEF08A 15%, #F59E0B 65%, rgba(234,88,12,0) 100%)',
+                      borderRadius: '50% 50% 35% 35%',
+                      boxShadow: '0 0 10px 3px rgba(245, 158, 11, 0.45)',
+                    }}
+                  />
+                  {/* Terracotta Bowl */}
+                  <span
+                    style={{
+                      width: `${p.sizePx}px`,
+                      height: `${Math.max(6, Math.round(p.sizePx * 0.42))}px`,
+                      background: 'linear-gradient(180deg, #B45309 0%, #7C2D12 100%)',
+                      borderRadius: '2px 2px 999px 999px',
+                      borderTop: '1px solid #FBBF24',
+                    }}
+                  />
+                </div>
+              );
+            }
+            // Rising warm diya embers
+            return (
+              <span
+                key={p.id}
+                className="cn-seasonal-particle absolute rounded-full pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  bottom: `2%`,
+                  width: `${Math.max(4, Math.round(p.sizePx * 0.35))}px`,
+                  height: `${Math.max(4, Math.round(p.sizePx * 0.35))}px`,
+                  backgroundColor: p.color,
+                  boxShadow: `0 0 8px ${p.color}`,
+                  animation: `cnRiseFloat ${p.durationSec}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              />
+            );
+          }
+
+          // 3. FALLING FLOWER PETALS
+          if (currentEffect === 'flower_petals') {
+            return (
+              <span
+                key={p.id}
+                className="cn-seasonal-particle absolute pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `-6%`,
+                  width: `${p.sizePx}px`,
+                  height: `${Math.round(p.sizePx * 1.35)}px`,
+                  background: `linear-gradient(135deg, ${p.color} 0%, ${p.secondaryColor || '#FDA4AF'} 100%)`,
+                  borderRadius: '75% 15% 75% 25%',
+                  transform: `rotate(${p.rotateDeg}deg)`,
+                  animation: `cnFallDrift ${p.durationSec}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              />
+            );
+          }
+
+          // 4. GOLDEN SPARKLES
+          if (currentEffect === 'golden_sparkles') {
+            return (
+              <svg
+                key={p.id}
+                viewBox="0 0 24 24"
+                className="cn-seasonal-particle absolute pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `${p.topPct}%`,
+                  width: `${p.sizePx + 4}px`,
+                  height: `${p.sizePx + 4}px`,
+                  animation: `cnTwinklePulse ${Math.max(2.4, p.durationSec * 0.5)}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              >
+                <path
+                  d="M12 1L14.5 9.5L23 12L14.5 14.5L12 23L9.5 14.5L1 12L9.5 9.5L12 1Z"
+                  fill={p.color}
+                />
+              </svg>
+            );
+          }
+
+          // 5. HOLI COLOURS
+          if (currentEffect === 'holi_colours') {
+            return (
+              <span
+                key={p.id}
+                className="cn-seasonal-particle absolute rounded-full pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `${p.topPct}%`,
+                  width: `${p.sizePx}px`,
+                  height: `${p.sizePx}px`,
+                  background: `radial-gradient(circle, ${p.color} 0%, transparent 72%)`,
+                  animation: `cnHoliBloom ${Math.max(3.5, p.durationSec * 0.65)}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              />
+            );
+          }
+
+          // 6. CONFETTI
+          if (currentEffect === 'confetti') {
+            return (
+              <span
+                key={p.id}
+                className="cn-seasonal-particle absolute pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `-5%`,
+                  width: `${Math.max(5, Math.round(p.sizePx * 0.6))}px`,
+                  height: `${Math.max(9, Math.round(p.sizePx * 1.25))}px`,
+                  backgroundColor: p.color,
+                  borderRadius: '2px',
+                  animation: `cnFallDrift ${Math.max(4.5, p.durationSec * 0.85)}s linear ${p.delaySec}s infinite`,
+                }}
+              />
+            );
+          }
+
+          // 7. CRESCENT MOON & STARS
+          if (currentEffect === 'crescent_moon_stars') {
+            return (
+              <svg
+                key={p.id}
+                viewBox="0 0 24 24"
+                className="cn-seasonal-particle absolute pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  top: `${p.topPct}%`,
+                  width: `${p.sizePx + 3}px`,
+                  height: `${p.sizePx + 3}px`,
+                  animation: `cnTwinklePulse ${Math.max(2.8, p.durationSec * 0.55)}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              >
+                <path
+                  d="M12 2L14.2 8.8L21 11L14.2 13.2L12 20L9.8 13.2L3 11L9.8 8.8L12 2Z"
+                  fill={p.color}
+                />
+              </svg>
+            );
+          }
+
+          // 8. FLOATING HEARTS
+          if (currentEffect === 'floating_hearts') {
+            return (
+              <svg
+                key={p.id}
+                viewBox="0 0 24 24"
+                className="cn-seasonal-particle absolute pointer-events-none"
+                style={{
+                  ...cssVars,
+                  left: `${p.leftPct}%`,
+                  bottom: `-5%`,
+                  width: `${p.sizePx + 2}px`,
+                  height: `${p.sizePx + 2}px`,
+                  animation: `cnRiseFloat ${p.durationSec}s ease-in-out ${p.delaySec}s infinite`,
+                }}
+              >
+                <path
+                  d="M12 21.35L10.55 20.03C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3C9.24 3 10.91 3.81 12 5.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5C22 12.28 18.6 15.36 13.45 20.04L12 21.35Z"
+                  fill={p.color}
+                />
+              </svg>
+            );
+          }
+
+          // 9. SUBTLE FLOATING PARTICLES
+          return (
+            <span
+              key={p.id}
+              className="cn-seasonal-particle absolute rounded-full pointer-events-none"
+              style={{
+                ...cssVars,
+                left: `${p.leftPct}%`,
+                bottom: `0%`,
+                width: `${p.sizePx}px`,
+                height: `${p.sizePx}px`,
+                backgroundColor: p.color,
+                boxShadow: `0 0 6px ${p.color}`,
+                animation: `cnRiseFloat ${Math.round(p.durationSec * 1.15)}s ease-in-out ${p.delaySec}s infinite`,
+              }}
+            />
+          );
+        })}
+
+      {/* Minimal Visitor Pause/Resume or Switcher Bar (only when showControls is enabled) */}
+      {showControls && !prefersReducedMotion && (
+        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20 pointer-events-auto flex items-center gap-1.5">
+          {showSwitcher && (
+            <select
+              aria-label="Preview Seasonal Animation"
+              value={currentEffect}
+              onChange={(e) => {
+                const next = e.target.value as SeasonalAnimationEffect;
+                setCurrentEffect(next);
+                onFestivalChange?.(next);
+              }}
+              className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-[#EAE2D5] text-[11px] font-semibold text-[#2C2420] shadow-2xs cursor-pointer focus:outline-hidden"
+            >
+              {SEASONAL_ANIMATION_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          )}
+
           <button
             type="button"
-            onClick={() => setShowInteractiveTip(false)}
-            className="text-white/60 hover:text-white ml-1 p-0.5 rounded-full hover:bg-white/10 shrink-0"
-            aria-label="Dismiss tip"
+            onClick={() => setIsPausedByVisitor((prev) => !prev)}
+            className={`px-2.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer backdrop-blur-xs shadow-2xs whitespace-nowrap ${
+              !isPausedByVisitor
+                ? 'bg-white/90 border-[#DEC89B] text-[#70252D]'
+                : 'bg-white/80 border-[#EAE2D5] text-[#7A6458]'
+            }`}
+            title={!isPausedByVisitor ? `Pause ${currentMeta.label} Animation` : `Resume ${currentMeta.label} Animation`}
           >
-            <X className="w-3 h-3" />
+            <Sparkles className="w-3 h-3 text-[#C29E57]" />
+            <span>{!isPausedByVisitor ? currentMeta.label : 'Animation Paused'}</span>
           </button>
         </div>
       )}
