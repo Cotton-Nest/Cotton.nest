@@ -5,7 +5,7 @@ import { COMPANY_DETAILS } from '../data/products';
 import { SiteContent } from '../data/siteContent';
 import { useAuth, isOwnerEmail } from '../context/AuthContext';
 import { useLoyalty } from '../context/LoyaltyContext';
-import { SeasonalConfig } from '../data/seasonal';
+import { SeasonalConfig, getNavbarCampaigns } from '../data/seasonal';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { getCloudinaryLogoSrcSet, getCloudinaryLogoUrl } from '../utils/imageUrl';
@@ -23,6 +23,8 @@ interface NavbarProps {
   content?: SiteContent;
   productsCount?: number;
   seasonalConfig?: SeasonalConfig;
+  selectedSeasonalCampaignId?: string;
+  onSelectSeasonalCampaign?: (campaignId: string) => void;
   updatedImagesCount?: number;
   onOpenNotifications?: () => void;
   unreadNotificationsCount?: number;
@@ -47,6 +49,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   content,
   productsCount = 10,
   seasonalConfig,
+  selectedSeasonalCampaignId,
+  onSelectSeasonalCampaign,
   updatedImagesCount = 0,
   onOpenNotifications,
   unreadNotificationsCount = 0,
@@ -63,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { user, isAuthenticated, logout, loginWithGoogle, isOwner } = useAuth();
   const isAdmin = Boolean(isOwnerMode || isOwner || (user?.email && isOwnerEmail(user.email)));
   const { pointsBalance, pointsRupeesValue, openLoyaltyModal } = useLoyalty();
+  const navbarCampaigns = React.useMemo(() => getNavbarCampaigns(seasonalConfig), [seasonalConfig]);
 
   const announcementText = content?.announcement.text || "100% Pure Combed Natural Cotton Bedsheets · Sector 46 Gurgaon Atelier";
   const brandName = content?.company.name || "Cotton Nest";
@@ -191,37 +196,46 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </a>
 
-            {/* Seasonal Festive Page Tab (Dynamic Name & Visibility from Admin) */}
-            {seasonalConfig?.enabled && (
-              <a
-                href="/seasonal"
-                onClick={(e) => handlePublicLinkClick(e, 'seasonal')}
-                className={`relative px-2.5 lg:px-3 py-1.5 rounded-full cursor-pointer transition-colors flex items-center gap-1 group whitespace-nowrap shrink-0 ${
-                  activeTab === 'seasonal'
-                    ? 'text-[var(--color-primary,#70252D)] font-semibold'
-                    : 'text-[var(--color-text-secondary,#6B5D55)] hover:text-[var(--color-primary,#70252D)]'
-                }`}
-              >
-                {activeTab === 'seasonal' && (
-                  <motion.span
-                    layoutId="desktop-nav-underline"
-                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    className="absolute inset-0 bg-white/90 rounded-full shadow-[0_2px_10px_rgba(44,36,32,0.08),inset_0_1px_0_rgba(255,255,255,1)] border border-white/95 -z-10"
-                  />
-                )}
-                <Sparkles className="relative z-10 w-3 h-3 text-amber-500 animate-pulse shrink-0" />
-                <span className="relative z-10">{seasonalConfig.name || 'Festive Sale'}</span>
-                <span
-                  className="relative z-10 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-2xs"
-                  style={{
-                    backgroundColor: 'var(--color-primary, #70252D)',
-                    color: 'var(--color-primary-contrast, #FFFFFF)',
+            {/* Seasonal Festive Page Tabs (Dynamic Multi-Campaign Visibility from Admin) */}
+            {navbarCampaigns.map((camp, campIdx) => {
+              const isCurrentCampaignTab =
+                activeTab === 'seasonal' &&
+                (selectedSeasonalCampaignId ? selectedSeasonalCampaignId === camp.id : campIdx === 0);
+              return (
+                <a
+                  key={camp.id}
+                  href="/seasonal"
+                  onClick={(e) => {
+                    onSelectSeasonalCampaign?.(camp.id);
+                    handlePublicLinkClick(e, 'seasonal');
                   }}
+                  className={`relative px-2.5 lg:px-3 py-1.5 rounded-full cursor-pointer transition-colors flex items-center gap-1 group whitespace-nowrap shrink-0 ${
+                    isCurrentCampaignTab
+                      ? 'text-[var(--color-primary,#70252D)] font-semibold'
+                      : 'text-[var(--color-text-secondary,#6B5D55)] hover:text-[var(--color-primary,#70252D)]'
+                  }`}
                 >
-                  {seasonalConfig.badge || 'Sale'}
-                </span>
-              </a>
-            )}
+                  {isCurrentCampaignTab && (
+                    <motion.span
+                      layoutId="desktop-nav-underline"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                      className="absolute inset-0 bg-white/90 rounded-full shadow-[0_2px_10px_rgba(44,36,32,0.08),inset_0_1px_0_rgba(255,255,255,1)] border border-white/95 -z-10"
+                    />
+                  )}
+                  <Sparkles className="relative z-10 w-3 h-3 text-amber-500 animate-pulse shrink-0" />
+                  <span className="relative z-10">{camp.navTitle || camp.name || 'Festive Sale'}</span>
+                  <span
+                    className="relative z-10 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-2xs"
+                    style={{
+                      backgroundColor: camp.buttonColor || 'var(--color-primary, #70252D)',
+                      color: camp.buttonTextColor || 'var(--color-primary-contrast, #FFFFFF)',
+                    }}
+                  >
+                    {camp.badge || 'Sale'}
+                  </span>
+                </a>
+              );
+            })}
 
             {/* Customer Reviews Tab */}
             <a
@@ -925,25 +939,40 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </a>
 
-                {seasonalConfig?.enabled && (
-                  <a
-                    href="/seasonal"
-                    onClick={(e) => handlePublicLinkClick(e, 'seasonal')}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition-colors ${
-                      activeTab === 'seasonal'
-                        ? 'bg-amber-100/70 text-[#70252D]'
-                        : 'text-[#70252D] bg-amber-50/50 hover:bg-amber-100/50'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-                      <span>{seasonalConfig.name || 'Festive Offers'}</span>
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#70252D] text-white">
-                      {seasonalConfig.badge || 'Sale'}
-                    </span>
-                  </a>
-                )}
+                {navbarCampaigns.map((camp, campIdx) => {
+                  const isCurrentCampaignTab =
+                    activeTab === 'seasonal' &&
+                    (selectedSeasonalCampaignId ? selectedSeasonalCampaignId === camp.id : campIdx === 0);
+                  return (
+                    <a
+                      key={camp.id}
+                      href="/seasonal"
+                      onClick={(e) => {
+                        onSelectSeasonalCampaign?.(camp.id);
+                        handlePublicLinkClick(e, 'seasonal');
+                      }}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition-colors ${
+                        isCurrentCampaignTab
+                          ? 'bg-amber-100/70 text-[#70252D]'
+                          : 'text-[#70252D] bg-amber-50/50 hover:bg-amber-100/50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+                        <span>{camp.navTitle || camp.name || 'Festive Offers'}</span>
+                      </span>
+                      <span
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: camp.buttonColor || '#70252D',
+                          color: camp.buttonTextColor || '#FFFFFF',
+                        }}
+                      >
+                        {camp.badge || 'Sale'}
+                      </span>
+                    </a>
+                  );
+                })}
 
                 <a
                   href="/reviews"

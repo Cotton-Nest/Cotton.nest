@@ -15,7 +15,11 @@ import {
 import { INITIAL_ORDERS } from './src/data/orders.ts';
 import { INITIAL_SITE_CONTENT, normalizeShippingInTerms, normalizeStudioAddress } from './src/data/siteContent.ts';
 import { INITIAL_REVIEWS } from './src/data/reviews.ts';
-import { INITIAL_SEASONAL_CONFIG } from './src/data/seasonal.ts';
+import {
+  INITIAL_SEASONAL_CONFIG,
+  normalizeSeasonalConfig,
+  resolveValidSeasonalPriceForProduct,
+} from './src/data/seasonal.ts';
 import { INITIAL_COUPONS, CouponOffer } from './src/data/coupons.ts';
 import { WishlistItem } from './src/data/wishlist.ts';
 import {
@@ -1319,17 +1323,24 @@ async function startServer() {
       newOrder.trackingNumber = `CN-TRK-${Math.floor(100000 + Math.random() * 900000)}`;
     }
 
-    // Revalidate item prices against trusted product catalog if items exist
+    // Revalidate item prices against trusted product catalog and active seasonal campaign discounts
     const trustedCatalog = Array.isArray(db.products) && db.products.length > 0 ? db.products : BEDSHEETS_CATALOG;
+    const activeSeasonalConfig = normalizeSeasonalConfig((db as any).seasonalConfig || INITIAL_SEASONAL_CONFIG);
     let computedItemsSubtotal = 0;
     if (Array.isArray(newOrder.items) && newOrder.items.length > 0) {
       newOrder.items = newOrder.items.map((item: any) => {
         const pid = String(item.productId || item.product?.id || '').trim();
         const catalogProduct = trustedCatalog.find((p: any) => String(p.id) === pid);
         const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+        const requestedPrice = Number(item.price) || Number(item.product?.price) || 0;
         const unitPrice = catalogProduct
-          ? Number(catalogProduct.price) || Number(item.price) || 0
-          : Number(item.price) || 0;
+          ? resolveValidSeasonalPriceForProduct({
+              productId: pid,
+              catalogProduct,
+              seasonalConfig: activeSeasonalConfig,
+              claimedUnitPrice: requestedPrice,
+            }).authoritativeUnitPrice
+          : requestedPrice;
         computedItemsSubtotal += unitPrice * qty;
         return {
           ...item,
@@ -2953,11 +2964,11 @@ async function startServer() {
         const raw = fs.readFileSync(DB_FILE, 'utf-8');
         const parsed = JSON.parse(raw);
         if (parsed && parsed.seasonalConfig) {
-          (db as any).seasonalConfig = parsed.seasonalConfig;
+          (db as any).seasonalConfig = normalizeSeasonalConfig(parsed.seasonalConfig);
         }
       }
     } catch {}
-    res.json((db as any).seasonalConfig || INITIAL_SEASONAL_CONFIG);
+    res.json(normalizeSeasonalConfig((db as any).seasonalConfig || INITIAL_SEASONAL_CONFIG));
   });
 
   app.post('/api/seasonal', (req, res) => {
@@ -2966,11 +2977,11 @@ async function startServer() {
       return res.status(400).json({ error: 'Invalid seasonal configuration' });
     }
     const now = Date.now();
-    const finalConfig = {
+    const finalConfig = normalizeSeasonalConfig({
       ...INITIAL_SEASONAL_CONFIG,
       ...updated,
       updatedAt: now,
-    };
+    });
     (db as any).seasonalConfig = finalConfig;
     (db as any).updatedAt = now;
     saveDatabase();
@@ -2983,11 +2994,11 @@ async function startServer() {
       return res.status(400).json({ error: 'Invalid seasonal configuration' });
     }
     const now = Date.now();
-    const finalConfig = {
+    const finalConfig = normalizeSeasonalConfig({
       ...INITIAL_SEASONAL_CONFIG,
       ...updated,
       updatedAt: now,
-    };
+    });
     (db as any).seasonalConfig = finalConfig;
     (db as any).updatedAt = now;
     saveDatabase();

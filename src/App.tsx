@@ -77,7 +77,13 @@ import { useLoyalty } from './context/LoyaltyContext';
 const LoyaltyRewardsModal = lazy(() => import('./components/LoyaltyRewardsModal').then((m) => ({ default: m.LoyaltyRewardsModal })));
 import { Order, INITIAL_ORDERS } from './data/orders';
 import { SiteContent, INITIAL_SITE_CONTENT, normalizeShippingInTerms, normalizeShippingFee, normalizeStudioAddress } from './data/siteContent';
-import { SeasonalConfig, INITIAL_SEASONAL_CONFIG } from './data/seasonal';
+import {
+  SeasonalConfig,
+  INITIAL_SEASONAL_CONFIG,
+  normalizeSeasonalConfig,
+  autoDisableExpiredCampaigns,
+  resolveValidSeasonalPriceForProduct,
+} from './data/seasonal';
 import {
   getProducts,
   saveAllProducts,
@@ -883,23 +889,44 @@ export default function App() {
       const cached = localStorage.getItem('cotton_nest_seasonal');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && typeof parsed.name === 'string') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          return normalizeSeasonalConfig(parsed);
+        }
       }
     } catch {}
-    return INITIAL_SEASONAL_CONFIG;
+    return normalizeSeasonalConfig(INITIAL_SEASONAL_CONFIG);
   });
+  const [selectedSeasonalCampaignId, setSelectedSeasonalCampaignId] = useState<string | undefined>(undefined);
 
   const handleUpdateSeasonalConfig = async (updated: SeasonalConfig) => {
-    setSeasonalConfig(updated);
+    const normalized = normalizeSeasonalConfig(updated);
+    setSeasonalConfig(normalized);
     try {
-      localStorage.setItem('cotton_nest_seasonal', JSON.stringify(updated));
+      localStorage.setItem('cotton_nest_seasonal', JSON.stringify(normalized));
     } catch {}
     try {
-      await saveSeasonalConfigApi(updated);
+      await saveSeasonalConfigApi(normalized);
     } catch (err) {
       console.warn('Failed to save seasonal config to server:', err);
     }
   };
+
+  // Periodically check and auto-disable expired seasonal campaigns
+  useEffect(() => {
+    const checkExpiry = () => {
+      setSeasonalConfig((prev) => {
+        const { config, changed } = autoDisableExpiredCampaigns(prev);
+        if (!changed) return prev;
+        try {
+          localStorage.setItem('cotton_nest_seasonal', JSON.stringify(config));
+        } catch {}
+        return config;
+      });
+    };
+    checkExpiry();
+    const timer = setInterval(checkExpiry, 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Customer & Atelier Notifications State
   const [notifications, setNotifications] = useState<AppNotification[]>(() => {
@@ -1591,12 +1618,12 @@ export default function App() {
       (docSnap) => {
         if (docSnap.exists()) {
           const data = docSnap.data() as SeasonalConfig;
-          if (data && typeof data === 'object' && typeof data.name === 'string') {
-            setSeasonalConfig({
-              ...INITIAL_SEASONAL_CONFIG,
-              ...data,
-              items: Array.isArray(data.items) ? data.items : [],
-            });
+          if (data && typeof data === 'object') {
+            const normalized = normalizeSeasonalConfig(data);
+            setSeasonalConfig(normalized);
+            try {
+              localStorage.setItem('cotton_nest_seasonal', JSON.stringify(normalized));
+            } catch {}
           }
         }
       },
@@ -2301,7 +2328,17 @@ export default function App() {
       };
     }
 
-    const finalProduct = customPrice ? { ...product, price: customPrice } : product;
+    const validatedPrice =
+      typeof customPrice === 'number'
+        ? resolveValidSeasonalPriceForProduct({
+            productId: product.id,
+            catalogProduct: product,
+            seasonalConfig,
+            preferredCampaignId: selectedSeasonalCampaignId,
+            claimedUnitPrice: customPrice,
+          }).authoritativeUnitPrice
+        : product.price;
+    const finalProduct = validatedPrice !== product.price ? { ...product, price: validatedPrice } : product;
     const variantId = safeVariant?.id;
 
     setCartItems((prev) => {
@@ -2392,6 +2429,38 @@ export default function App() {
   const handleClearCart = () => {
     setCartItems([]);
   };
+
+  // Validate seasonal prices and campaign eligibility for cart items whenever seasonalConfig or products update
+  useEffect(() => {
+    if (!Array.isArray(products) || products.length === 0) return;
+    setCartItems((prev) => {
+      if (!Array.isArray(prev) || prev.length === 0) return prev;
+      let hasChanged = false;
+      const updated = prev.map((item) => {
+        if (!item?.product?.id) return item;
+        const catalogProduct = products.find((p) => p.id === item.product.id);
+        if (!catalogProduct) return item;
+        const validatedPrice = resolveValidSeasonalPriceForProduct({
+          productId: catalogProduct.id,
+          catalogProduct,
+          seasonalConfig,
+          claimedUnitPrice: item.product.price,
+        }).authoritativeUnitPrice;
+        if (validatedPrice !== item.product.price) {
+          hasChanged = true;
+          return {
+            ...item,
+            product: {
+              ...item.product,
+              price: validatedPrice,
+            },
+          };
+        }
+        return item;
+      });
+      return hasChanged ? updated : prev;
+    });
+  }, [seasonalConfig, products]);
 
   return (
     <div
@@ -2548,6 +2617,8 @@ export default function App() {
             content={siteContent}
             productsCount={products.length}
             seasonalConfig={seasonalConfig}
+            selectedSeasonalCampaignId={selectedSeasonalCampaignId}
+            onSelectSeasonalCampaign={(campaignId) => setSelectedSeasonalCampaignId(campaignId)}
             updatedImagesCount={updatedImagesCount}
             onOpenNotifications={() => setIsNotificationCenterOpen(true)}
             unreadNotificationsCount={unreadNotificationsCount}
@@ -2817,6 +2888,8 @@ export default function App() {
                     <SeasonalView
                       products={products}
                       seasonalConfig={seasonalConfig}
+                      selectedCampaignId={selectedSeasonalCampaignId}
+                      onSelectCampaign={(campaignId) => setSelectedSeasonalCampaignId(campaignId)}
                       onAddToCart={(p, customPrice) => handleAddToCart(p, 1, customPrice)}
                       onQuickView={(p) => handleOpenProductModal(p, false)}
                       addedProductIds={Array.from(addedProductIds)}

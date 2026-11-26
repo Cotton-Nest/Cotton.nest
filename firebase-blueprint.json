@@ -93,16 +93,20 @@
     },
     "SeasonalConfig": {
       "title": "SeasonalConfig",
-      "description": "Seasonal discount page title, banner, active toggle, and discounted bedsheets.",
+      "description": "Multi-campaign seasonal discount pages, IST validity windows, custom colors/animations, and product ID/price overrides.",
       "type": "object",
       "properties": {
-        "name": { "type": "string", "description": "Display name of seasonal festival" },
+        "name": { "type": "string", "description": "Display name of primary seasonal festival" },
         "badge": { "type": "string", "description": "Badge label" },
-        "bannerTitle": { "type": "string", "description": "Banner headline" },
-        "bannerSubtitle": { "type": "string", "description": "Banner subtitle description" },
+        "tagline": { "type": "string", "description": "Banner headline tagline" },
+        "description": { "type": "string", "description": "Banner description" },
+        "discountLabel": { "type": "string", "description": "Discount highlight label" },
+        "bannerNotice": { "type": "string", "description": "Top announcement notice" },
         "enabled": { "type": "boolean", "description": "Active state determining navbar visibility" },
-        "accentColor": { "type": "string", "description": "Highlight color for festival" },
-        "discounts": { "type": "array", "description": "List of discounted bedsheets" },
+        "showFestivalSwitcher": { "type": "boolean", "description": "Whether store visitors can switch festive animations" },
+        "items": { "type": "array", "description": "List of discounted bedsheet productId and price overrides for primary campaign" },
+        "campaigns": { "type": "array", "description": "List of customised seasonal campaigns with IST start/end dates, colours, animations, navbar toggles, and ordered product overrides" },
+        "primaryCampaignId": { "type": "string", "description": "Primary active seasonal campaign identifier" },
         "updatedAt": { "type": "number", "description": "Timestamp of update" }
       },
       "required": ["name", "enabled"]

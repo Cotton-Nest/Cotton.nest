@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShoppingBag, Grid, Package, Sparkles, Heart, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { SeasonalConfig } from '../data/seasonal';
+import { SeasonalConfig, getNavbarCampaigns } from '../data/seasonal';
 
 interface MobileBottomBarProps {
   activeTab: 'home' | 'catalogue' | 'seasonal' | 'story' | 'store' | 'orders' | 'tc' | 'reviews' | 'analytics';
@@ -24,6 +24,8 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
   openWishlist,
   onOpenAccount,
 }) => {
+  const navbarCampaigns = React.useMemo(() => getNavbarCampaigns(seasonalConfig), [seasonalConfig]);
+  const primaryNavCampaign = navbarCampaigns[0] || null;
   return (
     <div className="md:hidden fixed bottom-2.5 left-3 right-3 z-40 liquid-glass-dock rounded-3xl px-2 py-1.5 flex items-center justify-around text-xs">
       
@@ -53,7 +55,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
       </motion.a>
 
       {/* Seasonal Festive Page (Replaces Studio button) */}
-      {seasonalConfig?.enabled ? (
+      {primaryNavCampaign ? (
         <motion.a
           href="/seasonal"
           whileTap={{ scale: 0.9 }}
@@ -78,7 +80,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
             <Sparkles className="w-4.5 h-4.5 text-amber-500 animate-pulse" />
           </div>
           <span className="text-[10px] font-semibold max-w-[65px] truncate relative z-10">
-            {seasonalConfig.name || 'Offers'}
+            {primaryNavCampaign.navTitle || primaryNavCampaign.name || 'Offers'}
           </span>
         </motion.a>
       ) : (

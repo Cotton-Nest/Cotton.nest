@@ -30,7 +30,12 @@ import { SiteContent, INITIAL_SITE_CONTENT, normalizeShippingInTerms, normalizeS
 import { resolveBedsheetImage } from '../utils/imageUrl';
 import { uploadToCloudinary, uploadComplaintPhotoToCloudinary, deleteFromCloudinary, isCloudinaryUrl } from './cloudinary';
 import { ProductReview, INITIAL_REVIEWS } from '../data/reviews';
-import { SeasonalConfig, INITIAL_SEASONAL_CONFIG } from '../data/seasonal';
+import {
+  SeasonalConfig,
+  INITIAL_SEASONAL_CONFIG,
+  normalizeSeasonalConfig,
+  sanitizeSeasonalConfigForFirestore,
+} from '../data/seasonal';
 import { CouponOffer, INITIAL_COUPONS, evaluateCouponEligibility, CartItemLike, CouponEvaluationResult } from '../data/coupons';
 import {
   AppNotification,
@@ -2095,26 +2100,37 @@ export async function getSeasonalConfigApi(): Promise<SeasonalConfig> {
     const docSnap = await getDoc(doc(db, 'seasonal', 'active'));
     if (docSnap.exists()) {
       const data = docSnap.data();
-      if (data && typeof data === 'object' && typeof data.name === 'string') {
-        return data as SeasonalConfig;
+      if (data && typeof data === 'object') {
+        return normalizeSeasonalConfig(data);
       }
     }
-    return INITIAL_SEASONAL_CONFIG;
+    return normalizeSeasonalConfig(INITIAL_SEASONAL_CONFIG);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
-    return INITIAL_SEASONAL_CONFIG;
+    return normalizeSeasonalConfig(INITIAL_SEASONAL_CONFIG);
   }
 }
 
 export async function saveSeasonalConfigApi(config: SeasonalConfig): Promise<SeasonalConfig> {
   const path = 'seasonal/active';
-  const stampedConfig: SeasonalConfig = {
-    ...config,
-    updatedAt: Date.now(),
-  };
+  const nowMs = Date.now();
+  const stampedConfig: SeasonalConfig = sanitizeSeasonalConfigForFirestore(
+    {
+      ...config,
+      updatedAt: nowMs,
+    },
+    nowMs
+  );
 
   try {
     await setDoc(doc(db, 'seasonal', 'active'), stampedConfig);
+    try {
+      fetch('/api/seasonal', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(stampedConfig),
+      }).catch(() => {});
+    } catch {}
     return stampedConfig;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
