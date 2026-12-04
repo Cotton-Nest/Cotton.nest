@@ -1,8 +1,8 @@
 import { Order, OrderItem } from './orders';
 
-export const COMPLAINT_REQUEST_TYPES = ['Exchange', 'Product Complaint'] as const;
+export const COMPLAINT_REQUEST_TYPES = ['Return', 'Exchange', 'Product Complaint'] as const;
 
-export type ComplaintRequestType = (typeof COMPLAINT_REQUEST_TYPES)[number] | 'Return';
+export type ComplaintRequestType = (typeof COMPLAINT_REQUEST_TYPES)[number];
 
 export type ComplaintStatus =
   | 'New'
@@ -321,7 +321,7 @@ export function getOrderExchangeEligibility(
       expiresAtMs: null,
       remainingMs: 0,
       message:
-        'Exchange requests activate once your order is delivered, and remain active for 48 hours from the date and time of delivery.',
+        'Return & exchange requests activate once your order is delivered, and remain active for 48 hours from the date and time of delivery.',
     };
   }
 
@@ -367,7 +367,7 @@ export function getOrderExchangeEligibility(
       expiresAtMs,
       remainingMs: 0,
       message:
-        'The 48-hour exchange window from the date and time of delivery has expired.',
+        'The 48-hour return & exchange window from the date and time of delivery has expired.',
     };
   }
 
@@ -378,7 +378,7 @@ export function getOrderExchangeEligibility(
     deliveredAtMs,
     expiresAtMs,
     remainingMs,
-    message: 'Order is eligible for exchange under the 48-hour post-delivery guarantee.',
+    message: 'Order is eligible for return or exchange under the 48-hour post-delivery policy.',
   };
 }
 
@@ -419,11 +419,11 @@ export function validateComplaintSubmission(
     return { valid: false, error: ownershipCheck.error || 'Order verification failed.' };
   }
 
-  // 2. Verify request type (Cotton Nest policy: Exchange or Product Complaint only; returns not accepted)
+  // 2. Verify request type (Return, Exchange, or Product Complaint per Cotton Nest Return & Exchange Policy)
   if (!COMPLAINT_REQUEST_TYPES.includes(input.requestType as any)) {
     return {
       valid: false,
-      error: 'Invalid request type. As per Cotton Nest Terms & Conditions, we offer Defect Exchanges or Product Complaints only (no returns/refunds).',
+      error: 'Invalid request type. Please choose Return, Exchange, or Product Complaint under Cotton Nest Return & Exchange Policy.',
     };
   }
 

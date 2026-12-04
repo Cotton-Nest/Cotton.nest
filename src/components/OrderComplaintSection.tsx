@@ -340,6 +340,8 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
 
   const getRequestTypeBadgeStyle = (type: ComplaintRequestType) => {
     switch (type) {
+      case 'Return':
+        return 'bg-rose-50 text-[#5E1924] border-rose-300';
       case 'Exchange':
         return 'bg-amber-50 text-amber-950 border-amber-300';
       case 'Product Complaint':
@@ -381,7 +383,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-bold text-[#2C2420]">
-                Defect Exchange &amp; Complaint Desk
+                Return, Exchange &amp; Complaint Desk
               </span>
               {exchangeEligibility.reason === 'not_delivered' && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-300 flex items-center gap-1">
@@ -410,7 +412,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
             <p className="text-[11px] text-[#6B5D55] mt-0.5">
               {exchangeEligibility.reason === 'not_delivered' && (
                 <>
-                  Exchange requests activate once Order #{order.id} is marked as <strong>Delivered</strong>, and remain active for 48 hours from the date &amp; time of delivery.
+                  Return and exchange requests activate once Order #{order.id} is marked as <strong>Delivered</strong>, and remain active for 48 hours from the date &amp; time of delivery.
                 </>
               )}
               {exchangeEligibility.reason === 'active' && exchangeEligibility.deliveredAtMs && exchangeEligibility.expiresAtMs && (
@@ -441,7 +443,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
                       timeStyle: 'short',
                     })}
                   </strong>
-                  . The 48-hour exchange window closed on{' '}
+                  . The 48-hour return &amp; exchange window closed on{' '}
                   <strong>
                     {new Date(exchangeEligibility.expiresAtMs).toLocaleString('en-IN', {
                       dateStyle: 'medium',
@@ -462,7 +464,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
           disabled={!exchangeEligibility.canRequestExchange}
           title={
             exchangeEligibility.canRequestExchange
-              ? 'Request an exchange within 48 hours of delivery'
+              ? 'Request a return or exchange within 48 hours of delivery'
               : exchangeEligibility.message
           }
           className={`w-full sm:w-auto px-4 py-2.5 text-xs font-semibold rounded-xl border transition-all flex items-center justify-center gap-2 shrink-0 ${
@@ -478,12 +480,12 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
           )}
           <span>
             {exchangeEligibility.reason === 'not_delivered'
-              ? 'Request Exchange (After Delivery)'
+              ? 'Return / Exchange (After Delivery)'
               : exchangeEligibility.reason === 'expired'
-              ? 'Exchange Window Closed (48h)'
+              ? 'Return / Exchange Closed (48h)'
               : complaints.length > 0
-              ? 'New Exchange / Complaint'
-              : 'Request Exchange'}
+              ? 'New Return / Exchange / Complaint'
+              : 'Request Return / Exchange'}
           </span>
         </button>
       </div>
@@ -494,7 +496,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-[#5E1924] uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-              <span>Submitted Exchange &amp; Complaint Tracking ({complaints.length})</span>
+              <span>Submitted Return, Exchange &amp; Complaint Tracking ({complaints.length})</span>
             </p>
             <span className="text-[10px] text-[#7A6458]">Live status synced with Cotton Nest Admin</span>
           </div>
@@ -716,7 +718,7 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
                     </span>
                   </div>
                   <h3 className="font-serif-luxury text-xl font-bold mt-0.5">
-                    Exchange Request or Product Complaint
+                    Return, Exchange or Product Complaint
                   </h3>
                 </div>
                 <button
@@ -730,14 +732,14 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
 
               {/* Modal Body */}
               <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-                {/* Cotton Nest 48-Hour Policy Note */}
+                {/* Cotton Nest 48-Hour Return & Exchange Policy Note */}
                 <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs text-amber-950 space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-amber-900">
                     <Sparkles className="w-3.5 h-3.5 text-[#C5A059]" />
-                    <span>Cotton Nest 48-Hour Defect Exchange Policy</span>
+                    <span>Cotton Nest 48-Hour Return &amp; Exchange Policy</span>
                   </div>
                   <p className="text-[11px] text-[#7A6458] leading-relaxed">
-                    Under our Terms &amp; Conditions, pure cotton bedsheets with transit damage, stitching defects, or printing irregularities reported within 48 hours are eligible for prompt replacement exchanges. No returns or cash refunds are offered.
+                    If you received a product with a genuine manufacturing defect, transit damage, incorrect item/size, or significant dimension discrepancy, request a <strong>Return</strong> or <strong>Exchange</strong> within 48 hours of delivery with clear photos (plus unboxing video &amp; measurement photos where applicable). Approved returns offer Cotton Nest Return Courier Service at ₹69 (deducted from refund) or self-arranged return; refunds are processed within 7 days after inspection.
                   </p>
                 </div>
 
@@ -799,12 +801,12 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitComplaint} className="space-y-5">
-                    {/* 1. Choose Request Type (Exchange or Product Complaint only) */}
+                    {/* 1. Choose Request Type (Return, Exchange, or Product Complaint) */}
                     <div className="space-y-2">
                       <label className="text-xs font-bold uppercase tracking-wider text-[#5E1924] block">
                         1. Select Request Type *
                       </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         {COMPLAINT_REQUEST_TYPES.map((type) => {
                           const active = requestType === type;
                           return (
@@ -828,9 +830,11 @@ export const OrderComplaintSection: React.FC<OrderComplaintSectionProps> = ({
                                   active ? 'text-[#FAF6F0]/80' : 'text-[#7A6458]'
                                 }`}
                               >
-                                {type === 'Exchange'
-                                  ? 'Replace with a fresh inspected bedsheet (48-hr defect policy)'
-                                  : 'Report quality, stitching, fabric, or print issues with photo proof'}
+                                {type === 'Return'
+                                  ? 'Return for refund within 7 days of inspection (₹69 courier or self-ship)'
+                                  : type === 'Exchange'
+                                  ? 'Replace with same/equivalent product (48-hr policy)'
+                                  : 'Report quality, stitching, size discrepancy, or print issues'}
                               </p>
                             </button>
                           );

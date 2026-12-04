@@ -71,6 +71,7 @@ interface CatalogueViewProps {
   onNotifyStock?: (product: BedsheetProduct) => void;
   isWishlisted?: (productId: string) => boolean;
   onToggleWishlist?: (product: BedsheetProduct, variant?: BedsheetVariant) => void;
+  onViewReturnExchangePolicy?: () => void;
   reviews?: ProductReview[];
 }
 
@@ -142,6 +143,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
   onNotifyStock,
   isWishlisted,
   onToggleWishlist,
+  onViewReturnExchangePolicy,
   reviews = [],
 }) => {
   // Search & Sorting state
@@ -1193,6 +1195,7 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
                   onNotifyStock={onNotifyStock}
                   isWishlisted={isWishlisted ? isWishlisted(product.id) : false}
                   onToggleWishlist={onToggleWishlist}
+                  onViewReturnExchangePolicy={onViewReturnExchangePolicy}
                   reviews={reviews}
                 />
               </motion.div>

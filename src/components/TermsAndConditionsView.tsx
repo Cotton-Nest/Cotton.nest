@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { SiteContent, normalizeShippingInTerms } from '../data/siteContent';
+import { RETURN_EXCHANGE_SECTION_ID } from '../data/returnExchangePolicy';
 
 interface TermsAndConditionsViewProps {
   siteContent?: SiteContent;
@@ -15,6 +16,40 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
     ? normalizeShippingInTerms(siteContent.termsAndConditions)
     : undefined;
 
+  useEffect(() => {
+    const scrollToReturnPolicyIfHashed = () => {
+      if (typeof window === 'undefined') return;
+      if (window.location.hash === `#${RETURN_EXCHANGE_SECTION_ID}`) {
+        window.requestAnimationFrame(() => {
+          const el = document.getElementById(RETURN_EXCHANGE_SECTION_ID);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
+    };
+
+    const timer = window.setTimeout(scrollToReturnPolicyIfHashed, 80);
+    window.addEventListener('hashchange', scrollToReturnPolicyIfHashed);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', scrollToReturnPolicyIfHashed);
+    };
+  }, [customTc]);
+
+  const renderInlineBold = (text: string) => {
+    const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    return parts.map((part, pIdx) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith('*') && part.endsWith('*')) {
+        return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(1, -1)}</strong>;
+      }
+      return part;
+    });
+  };
+
   const renderFormattedContent = (rawText: string) => {
     const lines = rawText.split('\n');
     return (
@@ -24,74 +59,97 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
           if (!trimmed) {
             return <div key={idx} className="h-2" />;
           }
-          // Convert *bold* to <strong>
-          const parts = line.split(/(\*[^*]+\*)/g);
-          const content = parts.map((part, pIdx) => {
-            if (part.startsWith('*') && part.endsWith('*')) {
-              return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(1, -1)}</strong>;
-            }
-            return part;
-          });
+
+          if (trimmed.startsWith('### ')) {
+            const subHeading = trimmed.slice(4).trim();
+            return (
+              <h4 key={idx} className="pt-2 text-sm sm:text-base font-bold text-[#2C2420]">
+                {renderInlineBold(subHeading)}
+              </h4>
+            );
+          }
+
+          if (trimmed.startsWith('## ')) {
+            const sectionHeading = trimmed.slice(3).trim();
+            return (
+              <h3 key={idx} className="pt-4 pb-1 border-t border-[#EAE2D5]/70 font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                {renderInlineBold(sectionHeading)}
+              </h3>
+            );
+          }
+
+          if (trimmed.startsWith('# ')) {
+            const topHeading = trimmed.slice(2).trim();
+            return (
+              <h2 key={idx} className="pt-4 pb-1 border-t border-[#EAE2D5] font-serif-luxury text-lg sm:text-xl font-bold text-[#2C2420]">
+                {renderInlineBold(topHeading)}
+              </h2>
+            );
+          }
 
           // Numbered list item (e.g. 1. Nest Points are...)
           if (/^\d+\.\s/.test(trimmed)) {
             const numMatch = trimmed.match(/^(\d+\.)\s/);
             const num = numMatch ? numMatch[1] : '';
             const textAfterNum = line.replace(/^\s*\d+\.\s*/, '');
-            const itemParts = textAfterNum.split(/(\*[^*]+\*)/g).map((part, pIdx) => {
-              if (part.startsWith('*') && part.endsWith('*')) {
-                return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(1, -1)}</strong>;
-              }
-              return part;
-            });
             return (
               <div key={idx} className="flex items-start gap-2.5 pl-2 sm:pl-3 text-sm sm:text-base text-[#3C322C]">
                 <span className="text-[#8C2E46] font-bold text-sm leading-none mt-1 min-w-[1.4rem] shrink-0 font-mono">
                   {num}
                 </span>
-                <span className="flex-1">{itemParts}</span>
+                <span className="flex-1">{renderInlineBold(textAfterNum)}</span>
               </div>
             );
           }
 
           if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
+            const bulletText = trimmed.replace(/^[•-]\s*/, '');
             return (
               <div key={idx} className="flex items-start gap-2.5 pl-2 text-sm sm:text-base text-[#3C322C]">
-                <span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span>
-                <span>{content}</span>
+                <span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5 shrink-0">•</span>
+                <span>{renderInlineBold(bulletText)}</span>
               </div>
             );
           }
 
           if (trimmed.startsWith('👉')) {
+            const arrowText = trimmed.replace(/^👉\s*/, '');
             return (
               <div key={idx} className="flex items-start gap-2.5 pl-2 text-sm sm:text-base text-[#2C2420]">
                 <span className="text-lg shrink-0">👉</span>
-                <div>{content}</div>
+                <div>{renderInlineBold(arrowText)}</div>
               </div>
             );
           }
 
           if (trimmed.startsWith('🛡️')) {
+            const shieldText = trimmed.replace(/^🛡️\s*/, '');
             return (
               <div key={idx} className="pt-5 pb-2 mt-3 border-t border-[#EAE2D5] text-base sm:text-lg font-bold font-serif-luxury text-[#8C2E46] flex items-center gap-2">
                 <span>🛡️</span>
-                <span>{content}</span>
+                <span>{renderInlineBold(shieldText)}</span>
               </div>
             );
           }
 
           if (trimmed.startsWith('✨') || trimmed.startsWith('🚚') || trimmed.startsWith('🎁')) {
+            const isReturnPolicyHeading = /RETURN\s*&\s*EXCHANGE\s*POLICY/i.test(trimmed);
             return (
-              <div key={idx} className="pt-4 pb-1 border-t border-[#EAE2D5] text-lg sm:text-xl font-bold font-serif-luxury text-[#2C2420]">
-                {content}
+              <div
+                key={idx}
+                id={isReturnPolicyHeading ? RETURN_EXCHANGE_SECTION_ID : undefined}
+                className={`pt-4 pb-1 border-t border-[#EAE2D5] text-lg sm:text-xl font-bold font-serif-luxury text-[#2C2420] ${
+                  isReturnPolicyHeading ? 'scroll-mt-24' : ''
+                }`}
+              >
+                {renderInlineBold(line)}
               </div>
             );
           }
 
           return (
-            <p key={idx} className="text-[#2C2420]">
-              {content}
+            <p key={idx} className="text-sm sm:text-base text-[#2C2420]">
+              {renderInlineBold(line)}
             </p>
           );
         })}
@@ -131,7 +189,7 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
             className="text-sm max-w-xl mx-auto"
             style={{ color: 'var(--color-text-secondary, #7A6458)' }}
           >
-            Please review our store policies, exchange guidelines, delivery charges, and Nest Points loyalty rules.
+            Please review our Return &amp; Exchange Policy, delivery charges, store guidelines, and Nest Points loyalty rules.
           </p>
         </div>
 
@@ -242,49 +300,161 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
               </p>
             </div>
 
-            {/* Exchange Policy Section */}
-            <div className="pt-2 space-y-4">
+            {/* Return & Exchange Policy Section */}
+            <div id={RETURN_EXCHANGE_SECTION_ID} className="pt-2 space-y-5 scroll-mt-24">
               <div className="flex items-center gap-2 pb-2 border-b border-[#EAE2D5]">
                 <span className="text-xl">✨</span>
                 <h2 className="font-serif-luxury text-xl sm:text-2xl font-bold text-[#2C2420]">
-                  EXCHANGE POLICY – MANUFACTURING DEFECTS
+                  RETURN &amp; EXCHANGE POLICY — COTTON NEST
                 </h2>
               </div>
 
-              <ul className="space-y-2.5 text-sm sm:text-base text-[#3C322C] pl-1">
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Exchange is applicable <strong className="font-semibold text-[#2C2420]">only for genuine manufacturing defects</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Defect must be reported within <strong className="font-semibold text-[#2C2420]">48 hours of delivery</strong> with clear photos/videos.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Product must be <strong className="font-semibold text-[#2C2420]">unused, unwashed &amp; in original packaging</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Exchange is subject to <strong className="font-semibold text-[#2C2420]">inspection &amp; approval by Cotton Nest</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Minor print/fabric variations, colour differences, washing damage &amp; normal wear are <strong className="font-semibold text-[#2C2420]">not considered defects</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>Approved cases will be exchanged with the <strong className="font-semibold text-[#2C2420]">same/equivalent product, subject to availability</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span>If the exchange product is unavailable, <strong className="font-semibold text-[#2C2420]">store credit for the eligible amount</strong> will be provided, valid for <strong className="font-semibold text-[#2C2420]">2 months from the date of issue</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
-                  <span><strong className="font-semibold text-[#8C2E46]">No cash refunds</strong> will be provided.</span>
-                </li>
-              </ul>
+              <p className="text-sm sm:text-base text-[#3C322C]">
+                At Cotton Nest, we are committed to delivering quality products and ensuring customer satisfaction. If you receive a defective, damaged, incorrect or incorrectly sized product, you may choose either a return or an exchange, subject to the conditions below.
+              </p>
+
+              {/* 1. Eligibility */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  1. Eligibility for Return or Exchange
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers may choose either a return or an exchange in the following circumstances:
+                </p>
+                <ul className="space-y-2 text-sm sm:text-base text-[#3C322C] pl-1">
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Genuine manufacturing defects.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Damaged products received upon delivery.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Incorrect products delivered.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Incorrect size delivered against the original order.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Significant discrepancies between actual product dimensions and the dimensions advertised on our website.</span></li>
+                </ul>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  All requests are subject to verification and inspection.
+                </p>
+              </div>
+
+              {/* 2. Non-Eligible */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  2. Non-Eligible Returns &amp; Exchanges
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Returns or exchanges will not be accepted for:
+                </p>
+                <ul className="space-y-2 text-sm sm:text-base text-[#3C322C] pl-1">
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Change of mind or personal preference.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Disliking the product, design, print or pattern.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Minor colour or shade variations due to photography, lighting or screen settings.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Incorrect size selected by the customer when the delivered product matches the advertised dimensions.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Minor variations in stitching, texture or print placement that do not constitute a manufacturing defect.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Products that have been used, washed or altered.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Damage caused by improper washing, handling or maintenance.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Normal wear and tear.</span></li>
+                </ul>
+              </div>
+
+              {/* 3. Request Period */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  3. Return &amp; Exchange Request Period
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers must report eligible issues within <strong className="font-semibold text-[#2C2420]">48 hours of delivery</strong>. The following information should be provided:
+                </p>
+                <ul className="space-y-2 text-sm sm:text-base text-[#3C322C] pl-1">
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Order reference number or purchase invoice.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Clear photographs showing the reported issue.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Uninterrupted unboxing video, wherever available.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Photographs showing actual product measurements in case of size discrepancies.</span></li>
+                </ul>
+              </div>
+
+              {/* 4. Product Condition */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  4. Product Condition
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Products must be unused, unwashed and unaltered, with original packaging, tags, labels and invoice, wherever reasonably possible.
+                </p>
+              </div>
+
+              {/* 5. Return Options */}
+              <div className="space-y-2.5 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  5. Return Options
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers choosing a return may select either of the following options:
+                </p>
+                <div className="space-y-2 pl-1">
+                  <p className="text-sm sm:text-base font-bold text-[#2C2420]">Option A — Cotton Nest Return Courier Service</p>
+                  <ul className="space-y-1.5 text-sm sm:text-base text-[#3C322C]">
+                    <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Cotton Nest will arrange return shipping at a charge of ₹69, subject to service availability.</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>The applicable ₹69 return shipping charge may be deducted from the refundable amount.</span></li>
+                  </ul>
+                </div>
+                <div className="space-y-2 pl-1 pt-1">
+                  <p className="text-sm sm:text-base font-bold text-[#2C2420]">Option B — Self-Arranged Return</p>
+                  <ul className="space-y-1.5 text-sm sm:text-base text-[#3C322C]">
+                    <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Customers may arrange return shipping through a courier service of their choice at their own expense.</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>No ₹69 return shipping charge will be deducted by Cotton Nest.</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Customers must obtain return authorization and the correct return address before dispatching the product.</span></li>
+                  </ul>
+                </div>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Return shipping charges will be waived or reimbursed where required under applicable consumer protection laws.
+                </p>
+              </div>
+
+              {/* 6. Exchange Option */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  6. Exchange Option
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers choosing an exchange may request a replacement of the same or an equivalent product, subject to availability.
+                </p>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Exchange shipping arrangements and applicable charges, if any, will be communicated during the approval process.
+                </p>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  If a suitable replacement is unavailable, customers may choose a refund or voluntarily accept store credit valid for 60 days.
+                </p>
+              </div>
+
+              {/* 7. Refund Processing */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  7. Refund Processing
+                </h3>
+                <ul className="space-y-2 text-sm sm:text-base text-[#3C322C] pl-1">
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Refunds will be processed within <strong className="font-semibold text-[#2C2420]">7 days after the returned product has been received, inspected and approved by Cotton Nest</strong>.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Applicable return shipping charges will be communicated before the return is processed.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Refunds will be processed through an appropriate payment method.</span></li>
+                  <li className="flex items-start gap-2.5"><span className="text-[#C29E57] font-bold text-lg leading-none mt-0.5">•</span><span>Actual credit to the customer&apos;s account may depend on the bank or payment service provider&apos;s processing time.</span></li>
+                </ul>
+              </div>
+
+              {/* 8. Return Authorization */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  8. Return Authorization
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers must obtain approval from Cotton Nest before returning any product. Unauthorized returns may not be accepted, subject to applicable consumer protection laws.
+                </p>
+              </div>
+
+              {/* 9. Important Information */}
+              <div className="space-y-2 pt-2 border-t border-[#EAE2D5]/70">
+                <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-[#8C2E46]">
+                  9. Important Information
+                </h3>
+                <p className="text-sm sm:text-base text-[#3C322C]">
+                  Customers are advised to carefully review product dimensions, descriptions, colours and designs before placing an order. Cotton Nest reserves the right to verify return and exchange claims. Nothing in this policy restricts customers&apos; statutory rights under applicable consumer protection laws.
+                </p>
+              </div>
             </div>
 
             {/* Shipping & Delivery Section */}

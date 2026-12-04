@@ -10,6 +10,12 @@ import {
 } from '../data/products';
 import { ACROSS_INDIA_SHIPPING_FEE_INR, normalizeShippingInTerms, normalizeShippingFee, INITIAL_SITE_CONTENT } from '../data/siteContent';
 import { INITIAL_COMMENTS } from '../data/comments';
+import {
+  RETURN_EXCHANGE_BADGE_LABEL,
+  RETURN_EXCHANGE_LINK_LABEL,
+  RETURN_EXCHANGE_POLICY_PATH,
+  RETURN_EXCHANGE_POLICY_POINTS,
+} from '../data/returnExchangePolicy';
 
 test('isVideoMedia identifies video URLs, Cloudinary video paths, and data URIs accurately', () => {
   assert.equal(isVideoMedia('https://res.cloudinary.com/demo/video/upload/v1/sample.mp4'), true);
@@ -114,3 +120,49 @@ test('shipping fee across India is strictly ₹29 and never ₹100 in siteConten
     }
   }
 });
+
+test('Return & Exchange Policy is up-to-date in INITIAL_SITE_CONTENT and upgrades legacy exchange-only T&C', () => {
+  const tc = INITIAL_SITE_CONTENT.termsAndConditions;
+  assert.equal(tc.includes('RETURN & EXCHANGE POLICY — COTTON NEST'), true);
+  assert.equal(tc.includes('48 hours of delivery'), true);
+  assert.equal(tc.includes('₹69'), true);
+  assert.equal(tc.includes('7 days'), true);
+  assert.equal(tc.includes('60 days'), true);
+  assert.equal(tc.toLowerCase().includes('no cash refunds'), false);
+
+  const legacyFullTc = [
+    '🚚 *SHIPPING & DELIVERY*',
+    '👉 Across India: *₹100*',
+    '✨ *EXCHANGE POLICY – MANUFACTURING DEFECTS*',
+    'Exchanges are strictly permitted only for genuine manufacturing defects.',
+    'Refunds, returns, or cancellations are not permitted. Store credit valid for 2 months from the date of issue.',
+    '🎁 *COTTON NEST LOYALTY PROGRAM*',
+    'Earn 5 Nest Points per ₹100.',
+  ].join('\n\n');
+
+  const upgraded = normalizeShippingInTerms(legacyFullTc);
+  assert.equal(upgraded.includes('₹29'), true);
+  assert.equal(upgraded.includes('RETURN & EXCHANGE POLICY — COTTON NEST'), true);
+  assert.equal(upgraded.includes('₹69'), true);
+  assert.equal(upgraded.includes('7 days'), true);
+  assert.equal(upgraded.includes('COTTON NEST LOYALTY PROGRAM'), true);
+  assert.equal(upgraded.includes('EXCHANGE POLICY – MANUFACTURING DEFECTS'), false);
+});
+
+test('Shared Return & Exchange product policy configuration matches required rules without misleading terms', () => {
+  assert.equal(RETURN_EXCHANGE_BADGE_LABEL, 'Return & Exchange Available');
+  assert.equal(RETURN_EXCHANGE_LINK_LABEL, 'View Full Return & Exchange Policy');
+  assert.equal(RETURN_EXCHANGE_POLICY_PATH, '/tc#return-exchange-policy');
+  assert.equal(RETURN_EXCHANGE_POLICY_POINTS.length, 6);
+
+  const combined = RETURN_EXCHANGE_POLICY_POINTS.map((p) => p.text).join(' ');
+  assert.equal(combined.includes('48 hours of delivery'), true);
+  assert.equal(combined.includes('₹69'), true);
+  assert.equal(combined.includes('Self-arranged return shipping'), true);
+  assert.equal(combined.includes('within 7 days after return inspection and approval'), true);
+  assert.equal(combined.toLowerCase().includes('free returns'), false);
+  assert.equal(combined.toLowerCase().includes('easy returns'), false);
+  assert.equal(combined.toLowerCase().includes('7-day return policy'), false);
+});
+
+

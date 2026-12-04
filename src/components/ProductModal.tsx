@@ -12,6 +12,13 @@ import { ProductReview, getProductRatingSummary } from '../data/reviews';
 import { CouponOffer } from '../data/coupons';
 import { ProductRecommendations } from './ProductRecommendations';
 import { useAuth } from '../context/AuthContext';
+import {
+  RETURN_EXCHANGE_BADGE_LABEL,
+  RETURN_EXCHANGE_LINK_LABEL,
+  RETURN_EXCHANGE_POLICY_POINTS,
+  RETURN_EXCHANGE_POLICY_PATH,
+} from '../data/returnExchangePolicy';
+import { ReturnExchangeTriggerButton, ReturnExchangeInfoModal } from './ReturnExchangeInfoModal';
 
 interface ProductModalProps {
   product: BedsheetProduct | null;
@@ -86,6 +93,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [isSaving, setIsSaving] = React.useState(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = React.useState<string | null>(null);
   const [showFullPolicy, setShowFullPolicy] = React.useState(false);
+  const [isReturnInfoOpen, setIsReturnInfoOpen] = React.useState(false);
   const [activeCoupons, setActiveCoupons] = React.useState<CouponOffer[]>([]);
   const [copiedCouponCode, setCopiedCouponCode] = React.useState<string | null>(null);
   const [showVideoUrlModal, setShowVideoUrlModal] = React.useState(false);
@@ -823,23 +831,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
             ) : null}
 
-            {/* Return / Exchange Reassurance under photo */}
-            <div className="p-3 bg-white rounded-xl border border-[#EAE2D5] flex items-center justify-between text-xs text-[#2C2420]">
-              <div className="flex items-center gap-2">
-                <RotateCcw className="w-4 h-4 text-[#8C2E46] shrink-0" />
-                <span><strong>Exchange Policy:</strong> Mfg defects only (48 hrs)</span>
-              </div>
+            {/* Return & Exchange Reassurance under photo */}
+            <div className="p-3 bg-white rounded-xl border border-[#EAE2D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#2C2420]">
+              <ReturnExchangeTriggerButton
+                compact
+                onClick={() => setIsReturnInfoOpen(true)}
+              />
               {onViewTermsAndConditions && (
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href={RETURN_EXCHANGE_POLICY_PATH}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
                     onClose();
                     onViewTermsAndConditions();
                   }}
                   className="text-[11px] font-semibold text-[#8C2E46] hover:underline cursor-pointer"
                 >
-                  T&amp;C Policy →
-                </button>
+                  {RETURN_EXCHANGE_LINK_LABEL} →
+                </a>
               )}
             </div>
           </div>
@@ -1409,16 +1419,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 )}
 
                 {/* Quiet Guarantees Bar */}
-                <div className="flex items-center justify-between text-[11px] text-[#7A6458] pt-1 px-1 border-b border-[#EAE2D5] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A6458] pt-1 px-1 border-b border-[#EAE2D5] pb-3">
                   <span className="flex items-center gap-1">
                     <Truck className="w-3.5 h-3.5 text-[#C29E57]" /> Direct Atelier Dispatch
                   </span>
                   <span className="flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#C29E57]" /> 100% Genuine Cotton
                   </span>
-                  <span className="flex items-center gap-1">
-                    <RotateCcw className="w-3.5 h-3.5 text-[#8C2E46]" /> 48h Defect Exchange
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsReturnInfoOpen(true)}
+                    className="flex items-center gap-1 text-[#2E6B4A] font-semibold hover:underline cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>{RETURN_EXCHANGE_BADGE_LABEL}</span>
+                  </button>
                 </div>
 
                 {/* Editorial Description */}
@@ -1435,12 +1450,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   </div>
                 </div>
 
-                {/* Return & Exchange Policy Summary */}
-                <div className="p-3 bg-[#FDEAF0]/40 rounded-xl border border-[#FAD1DC] space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#8C2E46] flex items-center gap-1.5">
-                      <RotateCcw className="w-3.5 h-3.5 text-[#8C2E46]" />
-                      <span>Exchange Policy (48 Hours)</span>
+                {/* Return & Exchange Policy Summary (Shared Configuration) */}
+                <div className="p-3.5 bg-emerald-50/45 rounded-xl border border-emerald-200/80 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#2E6B4A] flex items-center gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                      <span>{RETURN_EXCHANGE_BADGE_LABEL}</span>
                     </span>
                     <button
                       type="button"
@@ -1450,26 +1465,28 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       {showFullPolicy ? 'Hide Details' : 'View Terms'}
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#5A4D45] leading-relaxed">
-                    Exchanges honored for genuine manufacturing defects reported within 48 hours of delivery with unboxing photo/video. Product must be unused and unwashed.
-                  </p>
-                  {showFullPolicy && (
-                    <div className="pt-2 border-t border-[#FAD1DC] space-y-1 text-[11px] text-[#4A3E38]">
-                      <p>• <strong>Condition:</strong> Must remain unused, unwashed with original packaging tags.</p>
-                      <p>• <strong>Lighting Note:</strong> Slight tone variances due to natural photography lighting are not defects.</p>
-                      <p>• <strong>Resolution:</strong> Replaced with same/equivalent piece or store credit valid 60 days. No cash refunds.</p>
-                      {onViewTermsAndConditions && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onClose();
-                            onViewTermsAndConditions();
-                          }}
-                          className="pt-1 text-[11px] font-semibold text-[#8C2E46] hover:underline block"
-                        >
-                          Read Full Terms &amp; Conditions Policy →
-                        </button>
-                      )}
+                  <ul className="space-y-1 text-[11px] text-[#4A3E38]">
+                    {RETURN_EXCHANGE_POLICY_POINTS.slice(0, showFullPolicy ? RETURN_EXCHANGE_POLICY_POINTS.length : 3).map((pt) => (
+                      <li key={pt.id} className="flex items-start gap-1.5">
+                        <span className="text-emerald-700 font-bold leading-snug">•</span>
+                        <span>{pt.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {onViewTermsAndConditions && (
+                    <div className="pt-1 border-t border-emerald-200/70">
+                      <a
+                        href={RETURN_EXCHANGE_POLICY_PATH}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          onClose();
+                          onViewTermsAndConditions();
+                        }}
+                        className="text-[11px] font-semibold text-[#8C2E46] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{RETURN_EXCHANGE_LINK_LABEL} →</span>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -1590,6 +1607,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         initialIndex={lightboxIndex}
         title={product.name}
         onClose={() => setIsLightboxOpen(false)}
+      />
+
+      {/* Shared Return & Exchange Policy Info Modal */}
+      <ReturnExchangeInfoModal
+        isOpen={isReturnInfoOpen}
+        onClose={() => setIsReturnInfoOpen(false)}
+        onViewFullPolicy={() => {
+          onClose();
+          if (onViewTermsAndConditions) {
+            onViewTermsAndConditions();
+          }
+        }}
       />
     </motion.div>
   );

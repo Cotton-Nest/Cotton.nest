@@ -316,7 +316,15 @@ export function buildCatalogueJsonLd(products: PublicCatalogueProduct[]): Record
     '@type': 'MerchantReturnPolicy',
     '@id': `${SITE_ORIGIN}/#return-policy`,
     applicableCountry: 'IN',
-    returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: 2,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+    returnShippingFeesAmount: {
+      '@type': 'MonetaryAmount',
+      value: '69',
+      currency: 'INR',
+    },
     merchantReturnLink: tcUrl,
   };
 
@@ -419,6 +427,7 @@ export function buildCataloguePrerenderBodyHtml(products: PublicCatalogueProduct
               )}</del>`
             : ''
         }</p>`,
+        `              <a href="/tc#return-exchange-policy" class="inline-flex items-center gap-1.5 w-fit px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-[#2E6B4A]">Return &amp; Exchange Available</a>`,
         `              <p class="text-xs text-[#6B5D55]">${specsParts.map((part) => escapeHtml(part)).join(' · ')}</p>`,
         `              <p class="text-xs text-[#4F433D] leading-relaxed">${escapeHtml(product.description)}</p>`,
         `            </div>`,

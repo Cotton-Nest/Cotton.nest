@@ -117,19 +117,72 @@ export const INITIAL_SITE_CONTENT: SiteContent = {
 You’re at *Cotton Nest – Feel the Softness* 🌸
 Your soft & stylish bedsheet hub. 🛍️
 
-🌸 *Please Note:* Slight colour variations may occur due to natural lighting/photography. Returns or exchanges are *not offered for such variations*. Wherever possible, we’ll provide the *original picture vs. catalogue picture* for reference.
+🪶 We request you to *read the product dimensions, descriptions, colours and designs carefully* before placing your order.
 
-🪶 We request you to *read the product description carefully* before placing your order.
+✨ *RETURN & EXCHANGE POLICY — COTTON NEST*
+At Cotton Nest, we are committed to delivering quality products and ensuring customer satisfaction. If you receive a defective, damaged, incorrect or incorrectly sized product, you may choose either a return or an exchange, subject to the conditions below.
 
-✨ *EXCHANGE POLICY – MANUFACTURING DEFECTS*
-• Exchange is applicable *only for genuine manufacturing defects*.
-• Defect must be reported within *48 hours of delivery* with clear photos/videos.
-• Product must be *unused, unwashed & in original packaging*.
-• Exchange is subject to *inspection & approval by Cotton Nest*.
-• Minor print/fabric variations, colour differences, washing damage & normal wear are *not considered defects*.
-• Approved cases will be exchanged with the *same/equivalent product, subject to availability*.
-• If the exchange product is unavailable, *store credit for the eligible amount* will be provided, valid for *2 months from the date of issue*.
-• *No cash refunds* will be provided.
+## 1. Eligibility for Return or Exchange
+Customers may choose either a return or an exchange in the following circumstances:
+- Genuine manufacturing defects.
+- Damaged products received upon delivery.
+- Incorrect products delivered.
+- Incorrect size delivered against the original order.
+- Significant discrepancies between actual product dimensions and the dimensions advertised on our website.
+All requests are subject to verification and inspection.
+
+## 2. Non-Eligible Returns & Exchanges
+Returns or exchanges will not be accepted for:
+- Change of mind or personal preference.
+- Disliking the product, design, print or pattern.
+- Minor colour or shade variations due to photography, lighting or screen settings.
+- Incorrect size selected by the customer when the delivered product matches the advertised dimensions.
+- Minor variations in stitching, texture or print placement that do not constitute a manufacturing defect.
+- Products that have been used, washed or altered.
+- Damage caused by improper washing, handling or maintenance.
+- Normal wear and tear.
+
+## 3. Return & Exchange Request Period
+Customers must report eligible issues within *48 hours of delivery*.
+The following information should be provided:
+- Order reference number or purchase invoice.
+- Clear photographs showing the reported issue.
+- Uninterrupted unboxing video, wherever available.
+- Photographs showing actual product measurements in case of size discrepancies.
+
+## 4. Product Condition
+Products must be unused, unwashed and unaltered, with original packaging, tags, labels and invoice, wherever reasonably possible.
+
+## 5. Return Options
+Customers choosing a return may select either of the following options:
+### Option A — Cotton Nest Return Courier Service
+- Cotton Nest will arrange return shipping at a charge of ₹69, subject to service availability.
+- The applicable ₹69 return shipping charge may be deducted from the refundable amount.
+### Option B — Self-Arranged Return
+- Customers may arrange return shipping through a courier service of their choice at their own expense.
+- No ₹69 return shipping charge will be deducted by Cotton Nest.
+- Customers must obtain return authorization and the correct return address before dispatching the product.
+Return shipping charges will be waived or reimbursed where required under applicable consumer protection laws.
+
+## 6. Exchange Option
+Customers choosing an exchange may request a replacement of the same or an equivalent product, subject to availability.
+Exchange shipping arrangements and applicable charges, if any, will be communicated during the approval process.
+If a suitable replacement is unavailable, customers may choose a refund or voluntarily accept store credit valid for 60 days.
+
+## 7. Refund Processing
+- Refunds will be processed within *7 days after the returned product has been received, inspected and approved by Cotton Nest*.
+- Applicable return shipping charges will be communicated before the return is processed.
+- Refunds will be processed through an appropriate payment method.
+- Actual credit to the customer's account may depend on the bank or payment service provider's processing time.
+
+## 8. Return Authorization
+Customers must obtain approval from Cotton Nest before returning any product.
+Unauthorized returns may not be accepted, subject to applicable consumer protection laws.
+
+## 9. Important Information
+Customers are advised to carefully review product dimensions, descriptions, colours and designs before placing an order.
+Cotton Nest reserves the right to verify return and exchange claims.
+Nothing in this policy restricts customers' statutory rights under applicable consumer protection laws.
 
 🚚 *SHIPPING & DELIVERY*
 👉 Sector 46, Gurgaon: *Complimentary Delivery*
@@ -160,6 +213,71 @@ Your soft & stylish bedsheet hub. 🛍️
 💖 *Thank you for shopping with Cotton Nest!*
 *Feel the Softness. 🌸*`,
 };
+
+const UPDATED_RETURN_EXCHANGE_TC_BLOCK = `✨ *RETURN & EXCHANGE POLICY — COTTON NEST*
+At Cotton Nest, we are committed to delivering quality products and ensuring customer satisfaction. If you receive a defective, damaged, incorrect or incorrectly sized product, you may choose either a return or an exchange, subject to the conditions below.
+
+## 1. Eligibility for Return or Exchange
+Customers may choose either a return or an exchange in the following circumstances:
+- Genuine manufacturing defects.
+- Damaged products received upon delivery.
+- Incorrect products delivered.
+- Incorrect size delivered against the original order.
+- Significant discrepancies between actual product dimensions and the dimensions advertised on our website.
+All requests are subject to verification and inspection.
+
+## 2. Non-Eligible Returns & Exchanges
+Returns or exchanges will not be accepted for:
+- Change of mind or personal preference.
+- Disliking the product, design, print or pattern.
+- Minor colour or shade variations due to photography, lighting or screen settings.
+- Incorrect size selected by the customer when the delivered product matches the advertised dimensions.
+- Minor variations in stitching, texture or print placement that do not constitute a manufacturing defect.
+- Products that have been used, washed or altered.
+- Damage caused by improper washing, handling or maintenance.
+- Normal wear and tear.
+
+## 3. Return & Exchange Request Period
+Customers must report eligible issues within *48 hours of delivery*.
+The following information should be provided:
+- Order reference number or purchase invoice.
+- Clear photographs showing the reported issue.
+- Uninterrupted unboxing video, wherever available.
+- Photographs showing actual product measurements in case of size discrepancies.
+
+## 4. Product Condition
+Products must be unused, unwashed and unaltered, with original packaging, tags, labels and invoice, wherever reasonably possible.
+
+## 5. Return Options
+Customers choosing a return may select either of the following options:
+### Option A — Cotton Nest Return Courier Service
+- Cotton Nest will arrange return shipping at a charge of ₹69, subject to service availability.
+- The applicable ₹69 return shipping charge may be deducted from the refundable amount.
+### Option B — Self-Arranged Return
+- Customers may arrange return shipping through a courier service of their choice at their own expense.
+- No ₹69 return shipping charge will be deducted by Cotton Nest.
+- Customers must obtain return authorization and the correct return address before dispatching the product.
+Return shipping charges will be waived or reimbursed where required under applicable consumer protection laws.
+
+## 6. Exchange Option
+Customers choosing an exchange may request a replacement of the same or an equivalent product, subject to availability.
+Exchange shipping arrangements and applicable charges, if any, will be communicated during the approval process.
+If a suitable replacement is unavailable, customers may choose a refund or voluntarily accept store credit valid for 60 days.
+
+## 7. Refund Processing
+- Refunds will be processed within *7 days after the returned product has been received, inspected and approved by Cotton Nest*.
+- Applicable return shipping charges will be communicated before the return is processed.
+- Refunds will be processed through an appropriate payment method.
+- Actual credit to the customer's account may depend on the bank or payment service provider's processing time.
+
+## 8. Return Authorization
+Customers must obtain approval from Cotton Nest before returning any product.
+Unauthorized returns may not be accepted, subject to applicable consumer protection laws.
+
+## 9. Important Information
+Customers are advised to carefully review product dimensions, descriptions, colours and designs before placing an order.
+Cotton Nest reserves the right to verify return and exchange claims.
+Nothing in this policy restricts customers' statutory rights under applicable consumer protection laws.`;
 
 const UPDATED_LOYALTY_TC_BLOCK = `🎁 *LOYALTY REWARDS & NEST POINTS TERMS*
 • Earn *5 Nest Points for every ₹100 spent* on pure cotton bedsheets and bedding.
@@ -196,6 +314,14 @@ export function normalizeShippingInTerms(rawText?: string): string {
       /Shipping charges shall be levied as applicable at the time of order placement\./gi,
       'Flat ₹29 Across India (shipping charges applied at order placement: ₹29).'
     );
+
+  // Upgrade legacy exchange-only block ("EXCHANGE POLICY – MANUFACTURING DEFECTS") to official Return & Exchange Policy
+  if (/✨\s*\*?EXCHANGE POLICY\s*[–-]\s*MANUFACTURING DEFECTS[\s\S]*?(?=\n\s*(?:🚚|🎁|💖)|$)/i.test(normalized)) {
+    normalized = normalized.replace(
+      /✨\s*\*?EXCHANGE POLICY\s*[–-]\s*MANUFACTURING DEFECTS[\s\S]*?(?=\n\s*(?:🚚|🎁|💖)|$)/i,
+      `${UPDATED_RETURN_EXCHANGE_TC_BLOCK}\n`
+    );
+  }
 
   // Replace legacy loyalty block or normalize with the authoritative block including the 10 redemption terms
   if (/🎁\s*\*?LOYALTY REWARDS[\s\S]*?(?=\n\s*💖|$)/i.test(normalized)) {

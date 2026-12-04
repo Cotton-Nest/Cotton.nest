@@ -7,6 +7,7 @@ import { resolveBedsheetImage } from '../utils/imageUrl';
 import { OptimizedPicture } from './OptimizedPicture';
 import { ProductReview, getProductRatingSummary } from '../data/reviews';
 import { isCloudinaryUrl, isVideoMedia, getProductMediaCounts } from '../services/cloudinary';
+import { ReturnExchangeTriggerButton, ReturnExchangeInfoModal } from './ReturnExchangeInfoModal';
 
 export type ProductCardViewMode = 'single' | 'tile' | 'list';
 
@@ -25,6 +26,7 @@ interface ProductCardProps {
   onNotifyStock?: (product: BedsheetProduct) => void;
   isWishlisted?: boolean;
   onToggleWishlist?: (product: BedsheetProduct, variant?: BedsheetVariant) => void;
+  onViewReturnExchangePolicy?: () => void;
   viewMode?: ProductCardViewMode;
   priority?: boolean;
 }
@@ -44,12 +46,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onNotifyStock,
   isWishlisted = false,
   onToggleWishlist,
+  onViewReturnExchangePolicy,
   viewMode = 'single',
   priority = false,
 }) => {
   const [imageLoaded, setImageLoaded] = React.useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [isReturnInfoOpen, setIsReturnInfoOpen] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const imgRef = React.useRef<HTMLImageElement>(null);
   const ratingSummary = getProductRatingSummary(product.id, reviews);
@@ -440,25 +444,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          {/* Clean Editorial Availability & Exchange Strip */}
-          <div className="flex items-center justify-between text-[11px] text-[#6B5D55] py-1.5 px-2.5 rounded-lg bg-[#FAF7F2] border border-[#EAE2D5]">
-            {normalizeAvailabilityType(product.availabilityType) === 'atelier_touch' ? (
-              <span className="text-[#8C2E46] font-bold flex items-center gap-1.5 truncate">
-                <Sparkles className="w-3.5 h-3.5 text-[#C29E57] shrink-0" />
+          {/* Clickable Return & Exchange Available Strip (Below Price, Above Add to Cart) */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <ReturnExchangeTriggerButton
+              compact={viewMode === 'tile'}
+              onClick={() => setIsReturnInfoOpen(true)}
+              className={viewMode === 'tile' ? 'w-full sm:w-auto justify-center sm:justify-start' : ''}
+            />
+            {normalizeAvailabilityType(product.availabilityType) === 'atelier_touch' && (
+              <span className="text-[#8C2E46] text-[10px] sm:text-[11px] font-bold flex items-center gap-1 truncate ml-auto">
+                <Sparkles className="w-3 h-3 text-[#C29E57] shrink-0" />
                 <span>Available at Sec 46</span>
               </span>
-            ) : (
-              <span className="truncate" />
             )}
-            <span
-              className="text-[#8C2E46] font-semibold hover:underline cursor-pointer flex items-center gap-1 shrink-0 ml-auto"
-              onClick={(e) => {
-                e.stopPropagation();
-                onQuickView(product);
-              }}
-            >
-              <span>48h Defect Exchange</span>
-            </span>
           </div>
         </div>
 
@@ -520,6 +518,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
       </div>
+
+      <ReturnExchangeInfoModal
+        isOpen={isReturnInfoOpen}
+        onClose={() => setIsReturnInfoOpen(false)}
+        onViewFullPolicy={onViewReturnExchangePolicy}
+      />
     </motion.article>
   );
 };

@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { FestiveAnimationOverlay, FestiveType } from './FestiveAnimationOverlay';
+import { ReturnExchangeTriggerButton, ReturnExchangeInfoModal } from './ReturnExchangeInfoModal';
 
 interface SeasonalViewProps {
   products: BedsheetProduct[];
@@ -50,6 +51,7 @@ interface SeasonalViewProps {
   isOwnerMode?: boolean;
   onOpenAdmin?: () => void;
   onExploreFullCatalogue?: () => void;
+  onViewReturnExchangePolicy?: () => void;
   activeThemeId?: string;
 }
 
@@ -65,11 +67,13 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
   isOwnerMode = false,
   onOpenAdmin,
   onExploreFullCatalogue,
+  onViewReturnExchangePolicy,
   activeThemeId,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'under1000' | 'bigDiscount' | 'inStock'>('all');
   const [sortBy, setSortBy] = useState<'default' | 'priceAsc' | 'priceDesc' | 'discountDesc'>('default');
+  const [isReturnInfoOpen, setIsReturnInfoOpen] = useState(false);
 
   const normalizedConfig = useMemo(() => normalizeSeasonalConfig(seasonalConfig), [seasonalConfig]);
   const activeCampaigns = useMemo(() => getActiveCampaigns(normalizedConfig), [normalizedConfig]);
@@ -758,6 +762,15 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
                       </span>
                     </div>
 
+                    {/* Return & Exchange Available Trigger (Below Price, Above Add to Cart) */}
+                    <div>
+                      <ReturnExchangeTriggerButton
+                        compact
+                        onClick={() => setIsReturnInfoOpen(true)}
+                        className="w-full"
+                      />
+                    </div>
+
                     {/* Action Buttons: Add to Bag + WhatsApp Order */}
                     <div className="space-y-2 pt-1">
                       <button
@@ -925,6 +938,11 @@ export const SeasonalView: React.FC<SeasonalViewProps> = ({
           </div>
         </div>
       </section>
+      <ReturnExchangeInfoModal
+        isOpen={isReturnInfoOpen}
+        onClose={() => setIsReturnInfoOpen(false)}
+        onViewFullPolicy={onViewReturnExchangePolicy}
+      />
     </div>
   );
 };

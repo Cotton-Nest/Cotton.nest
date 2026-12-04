@@ -170,6 +170,11 @@ import {
   applyDocumentSeoMetadata,
   getRoutePath,
 } from './data/seoRoutes';
+import {
+  OPEN_RETURN_POLICY_EVENT,
+  RETURN_EXCHANGE_POLICY_PATH,
+  RETURN_EXCHANGE_SECTION_ID,
+} from './data/returnExchangePolicy';
 
 const VALID_URL_TABS = new Set<string>([
   'home',
@@ -289,6 +294,36 @@ export default function App() {
   useEffect(() => {
     applyDocumentSeoMetadata(activeTab);
   }, [activeTab]);
+
+  const handleOpenReturnExchangePolicy = React.useCallback(() => {
+    const alreadyOnTc = activeTabRef.current === 'tc';
+    if (!alreadyOnTc) {
+      navigateToTab('tc', true);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.history.replaceState(
+          { cn_nav_tab: 'tc' },
+          '',
+          RETURN_EXCHANGE_POLICY_PATH
+        );
+      } catch {
+        // ignore
+      }
+      window.setTimeout(() => {
+        const el = document.getElementById(RETURN_EXCHANGE_SECTION_ID);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, alreadyOnTc ? 30 : 140);
+    }
+  }, [navigateToTab]);
+
+  useEffect(() => {
+    const onOpenReturnPolicy = () => handleOpenReturnExchangePolicy();
+    window.addEventListener(OPEN_RETURN_POLICY_EVENT, onOpenReturnPolicy);
+    return () => window.removeEventListener(OPEN_RETURN_POLICY_EVENT, onOpenReturnPolicy);
+  }, [handleOpenReturnExchangePolicy]);
 
   const handleOpenProductModal = (product: BedsheetProduct, editMode: boolean = false) => {
     setSelectedProduct(product);
@@ -2782,6 +2817,7 @@ export default function App() {
                                 onNotifyStock={handleNotifyStock}
                                 isWishlisted={isProductWishlisted(product.id)}
                                 onToggleWishlist={handleToggleWishlist}
+                                onViewReturnExchangePolicy={handleOpenReturnExchangePolicy}
                               />
                             </motion.div>
                           ))}
@@ -2877,6 +2913,7 @@ export default function App() {
                       onNotifyStock={handleNotifyStock}
                       isWishlisted={isProductWishlisted}
                       onToggleWishlist={handleToggleWishlist}
+                      onViewReturnExchangePolicy={handleOpenReturnExchangePolicy}
                       reviews={reviews}
                     />
                   </Suspense>
@@ -2899,6 +2936,7 @@ export default function App() {
                         setActiveTab('catalogue');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
+                      onViewReturnExchangePolicy={handleOpenReturnExchangePolicy}
                       activeThemeId={themeConfig.activeThemeId}
                     />
                   </Suspense>
@@ -3054,10 +3092,7 @@ export default function App() {
                 isCompared={selectedProduct ? comparedProductIds.includes(selectedProduct.id) : false}
                 onNotifyStock={handleNotifyStock}
                 shippingFee={normalizeShippingFee(siteContent.shippingFeeIndia)}
-                onViewTermsAndConditions={() => {
-                  setActiveTab('tc');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onViewTermsAndConditions={handleOpenReturnExchangePolicy}
                 onLightboxChange={(isOpen) => setIsProductLightboxOpen(isOpen)}
                 externalCloseLightboxTrigger={externalCloseLightboxTrigger}
               />
