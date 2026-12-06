@@ -929,9 +929,22 @@ export function buildCottonNestInvoiceHtml(payload: InvoiceOrderPayload): string
                 </p>
               </div>
 
-              <p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#8C7A70;">
-                For order tracking or exchange support, call or WhatsApp our atelier at <strong>+91 7838625915</strong> or reply directly to this email.
+              <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#8C7A70;">
+                For order tracking or exchange support, call or WhatsApp our atelier at <a href="https://wa.me/917838625915" style="color:#8C2E46;font-weight:700;text-decoration:underline;">+91 78386 25915</a> or reply directly to this email.
               </p>
+
+              <!-- Customer Trust & Fraud Prevention Disclaimer -->
+              <div style="background-color:#FAF6F0;border:1px solid #DEC89B;border-radius:12px;padding:14px 16px;margin-bottom:20px;">
+                <p style="margin:0 0 6px;font-size:11px;font-weight:700;color:#70252D;text-transform:uppercase;letter-spacing:0.06em;">
+                  🛡️ Customer Trust &amp; Fraud Prevention Notice
+                </p>
+                <p style="margin:0 0 6px;font-size:12px;color:#4A3531;line-height:1.55;">
+                  Shop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at <a href="https://wa.me/917838625915" style="color:#8C2E46;font-weight:700;text-decoration:underline;">+91 78386 25915</a> | Verify All Payment &amp; Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.
+                </p>
+                <p style="margin:0;font-size:11px;color:#8C2E46;font-weight:700;">
+                  🔒 Security Policy: Cotton Nest will never request your UPI PIN, banking password or payment OTP.
+                </p>
+              </div>
 
               <!-- Sign-off -->
               <div style="border-top:1px solid #EAE2D5;padding-top:20px;margin-top:20px;">
@@ -1074,11 +1087,15 @@ export function buildCottonNestInvoiceText(payload: InvoiceOrderPayload): string
     lines.push(`Earning Rate: 5 Nest Points per ₹100 spent (excluding shipping)`);
   }
   lines.push(`----------------------------------------------------`);
+  lines.push(`CUSTOMER TRUST & FRAUD PREVENTION NOTICE:`);
+  lines.push(`Shop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at +91 78386 25915 (https://wa.me/917838625915) | Verify All Payment & Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.`);
+  lines.push(`Security Policy: Cotton Nest will never request your UPI PIN, banking password or payment OTP.`);
+  lines.push(`----------------------------------------------------`);
   lines.push(``);
   lines.push(`Thank you,`);
   lines.push(`Team Cotton Nest`);
   lines.push(``);
-  lines.push(`Cotton Nest Bedding Studio · Sector 46, Gurgaon, Haryana – 122003 · 100% Breathable Pure Cotton`);
+  lines.push(`Cotton Nest Bedding Studio · Sector 46, Gurgaon, Haryana – 122003 · Official WhatsApp: +91 78386 25915 (https://wa.me/917838625915)`);
 
   return lines.join('\n');
 }

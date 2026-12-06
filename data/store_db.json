@@ -2894,7 +2894,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796366952883
+      "updatedAt": 1796554058105
     },
     "email_saurabh.451485@gmail.com": {
       "id": "email_saurabh.451485@gmail.com",
@@ -2908,7 +2908,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796366953481
+      "updatedAt": 1796554058283
     },
     "y1rxtxbslayv453hafazltb2ion1": {
       "id": "y1rxtxbslayv453hafazltb2ion1",
@@ -2964,7 +2964,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796366953685
+      "updatedAt": 1796554057777
     }
   },
   "loyaltyTransactions": [
@@ -3289,14 +3289,14 @@
       "avatar": "https://lh3.googleusercontent.com/a/ACg8ocInMkBhGmos4xM1_rcfD04ZlMKqrho7Kf7grJkvCUfhhifi1e73=s96-c",
       "authProvider": "google",
       "accountCreatedAt": 1794232460968,
-      "lastLoginAt": 1796366448967,
-      "lastActiveAt": 1796366912284,
-      "totalSessions": 27,
-      "totalTimeSpentSeconds": 28576,
-      "averageSessionDurationSeconds": 1058,
-      "totalPagesVisited": 56,
+      "lastLoginAt": 1796553176552,
+      "lastActiveAt": 1796554000624,
+      "totalSessions": 28,
+      "totalTimeSpentSeconds": 28942,
+      "averageSessionDurationSeconds": 1034,
+      "totalPagesVisited": 57,
       "pageVisitCounts": {
-        "Home Showcase": 29,
+        "Home Showcase": 30,
         "Admin Analytics": 1,
         "Terms & Privacy Policy": 3,
         "Bedsheet Catalogue": 21,
@@ -3413,10 +3413,24 @@
       },
       "sessions": [
         {
+          "sessionId": "sess_1796553176552_v41ct",
+          "loginAt": 1796553176552,
+          "lastActiveAt": 1796554000624,
+          "durationSeconds": 225,
+          "pagesVisited": [
+            "Home Showcase"
+          ],
+          "productsViewedCount": 0,
+          "deviceType": "Desktop",
+          "os": "Windows 10/11",
+          "browser": "Google Chrome",
+          "screenResolution": "1536x864"
+        },
+        {
           "sessionId": "sess_1796366448967_p8q1g",
           "loginAt": 1796366448967,
-          "lastActiveAt": 1796366912284,
-          "durationSeconds": 260,
+          "lastActiveAt": 1796367120455,
+          "durationSeconds": 401,
           "pagesVisited": [
             "Home Showcase"
           ],
@@ -3808,6 +3822,20 @@
         }
       ],
       "timeline": [
+        {
+          "type": "login",
+          "label": "User signed in (Google Chrome on Windows 10/11)",
+          "sessionId": "sess_1796553176552_v41ct",
+          "timestamp": 1796553176552,
+          "id": "evt_1796553176552_zaizr"
+        },
+        {
+          "type": "session_end",
+          "label": "User left website",
+          "sessionId": "sess_1796366448967_p8q1g",
+          "timestamp": 1796367120448,
+          "id": "evt_1796367120448_10q3t"
+        },
         {
           "type": "login",
           "label": "User signed in (Google Chrome on Windows 10/11)",
@@ -4591,7 +4619,7 @@
           "id": "evt_1794232460968_i8e0j"
         }
       ],
-      "updatedAt": 1796366951597,
+      "updatedAt": 1796554001194,
       "lastLogoutAt": 1794285339677
     }
   },

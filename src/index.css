@@ -131,6 +131,19 @@ textarea {
   animation: liquid-shimmer 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes trust-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-trust-marquee {
+  animation: trust-marquee 42s linear infinite;
+}
+
 /* Royal Luxury Atelier Navigation Bar with Gilded Champagne Hairline */
 .liquid-glass-nav {
   background-color: var(--color-header, #FDFBF7);

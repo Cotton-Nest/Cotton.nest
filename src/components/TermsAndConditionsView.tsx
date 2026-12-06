@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { SiteContent, normalizeShippingInTerms } from '../data/siteContent';
 import { RETURN_EXCHANGE_SECTION_ID } from '../data/returnExchangePolicy';
+import { OFFICIAL_OWNER_PHONE_DISPLAY, OFFICIAL_OWNER_WHATSAPP_URL } from '../data/fraudPrevention';
 
 interface TermsAndConditionsViewProps {
   siteContent?: SiteContent;
@@ -37,16 +38,59 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
     };
   }, [customTc]);
 
+  const renderTextWithOfficialWhatsApp = (str: string, keyPrefix: string) => {
+    const tokens = str.split(/(\+91\s*78386\s*25915|https:\/\/wa\.me\/917838625915)/g);
+    return tokens.map((tok, tIdx) => {
+      if (/^\+91\s*78386\s*25915$/.test(tok)) {
+        return (
+          <a
+            key={`${keyPrefix}-wa-${tIdx}`}
+            href={OFFICIAL_OWNER_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-[#8C2E46] underline underline-offset-2 hover:text-[#5E1924]"
+          >
+            {OFFICIAL_OWNER_PHONE_DISPLAY}
+          </a>
+        );
+      }
+      if (tok === OFFICIAL_OWNER_WHATSAPP_URL) {
+        return (
+          <a
+            key={`${keyPrefix}-url-${tIdx}`}
+            href={OFFICIAL_OWNER_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#8C2E46] underline underline-offset-2 hover:text-[#5E1924]"
+          >
+            {OFFICIAL_OWNER_WHATSAPP_URL}
+          </a>
+        );
+      }
+      return tok;
+    });
+  };
+
   const renderInlineBold = (text: string) => {
     const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
     return parts.map((part, pIdx) => {
       if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(2, -2)}</strong>;
+        const inner = part.slice(2, -2);
+        return (
+          <strong key={pIdx} className="font-bold text-[#2C2420]">
+            {renderTextWithOfficialWhatsApp(inner, `b2-${pIdx}`)}
+          </strong>
+        );
       }
       if (part.startsWith('*') && part.endsWith('*')) {
-        return <strong key={pIdx} className="font-bold text-[#2C2420]">{part.slice(1, -1)}</strong>;
+        const inner = part.slice(1, -1);
+        return (
+          <strong key={pIdx} className="font-bold text-[#2C2420]">
+            {renderTextWithOfficialWhatsApp(inner, `b1-${pIdx}`)}
+          </strong>
+        );
       }
-      return part;
+      return <React.Fragment key={pIdx}>{renderTextWithOfficialWhatsApp(part, `t-${pIdx}`)}</React.Fragment>;
     });
   };
 
@@ -549,6 +593,49 @@ export const TermsAndConditionsView: React.FC<TermsAndConditionsViewProps> = ({
                   <li>Cotton Nest reserves the right to modify or discontinue the loyalty programme with reasonable notice.</li>
                 </ol>
               </div>
+            </div>
+
+            {/* Customer Trust, Payment Verification & Fraud Prevention Disclaimer Section */}
+            <div className="pt-6 border-t border-[#EAE2D5] space-y-3">
+              <h2 className="font-serif-luxury text-xl sm:text-2xl font-bold text-[#8C2E46] flex items-center gap-2">
+                <span>🛡️</span>
+                <span>CUSTOMER TRUST, PAYMENT VERIFICATION &amp; FRAUD PREVENTION DISCLAIMER</span>
+              </h2>
+              <ul className="space-y-2.5 text-sm sm:text-base text-[#3C322C] pl-1">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
+                  <span>
+                    <strong className="font-bold text-[#2C2420]">Shop with Confidence:</strong> For EVERY New or Repeat Order, Contact Our Official Owner ONLY at{' '}
+                    <a
+                      href={OFFICIAL_OWNER_WHATSAPP_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#8C2E46] underline underline-offset-2 hover:text-[#5E1924]"
+                    >
+                      {OFFICIAL_OWNER_PHONE_DISPLAY}
+                    </a>{' '}
+                    to verify all payment and shipment details.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
+                  <span>
+                    <strong className="font-bold text-[#2C2420]">Unauthorized Numbers &amp; UPI IDs:</strong> Never transfer money to unauthorized numbers or UPI IDs.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
+                  <span>
+                    <strong className="font-bold text-[#8C2E46]">Strict Security Warning (UPI PIN, Password &amp; OTP):</strong> Cotton Nest will never request your UPI PIN, banking password or payment OTP under any circumstances.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[#C29E57] font-bold text-lg leading-none mt-1">•</span>
+                  <span>
+                    <strong className="font-bold text-[#2C2420]">Liability Disclaimer:</strong> Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.
+                  </span>
+                </li>
+              </ul>
             </div>
 
             {/* Outro Greeting */}

@@ -285,6 +285,10 @@ export async function sendWhatsAppCartOrder(payload: CartOrderPayload): Promise<
   messageLines.push(
     `Please confirm the availability of this bedsheet and share the QR code to complete the payment`
   );
+  messageLines.push(``);
+  messageLines.push(
+    `🛡️ Official Payment Verification Notice: Verify all payment & shipment details ONLY with Cotton Nest Official Owner at +91 78386 25915 (https://wa.me/917838625915). Never transfer money to unauthorized numbers or UPI IDs. Cotton Nest will never request your UPI PIN, banking password or payment OTP.`
+  );
 
   const fullMessage = messageLines.join('\n');
 

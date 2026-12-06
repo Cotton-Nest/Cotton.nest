@@ -213,6 +213,17 @@ function buildCottonNestInvoiceHtml(payload: InvoiceOrderPayload): string {
                   Worth ₹${pointsWorthInr} discount on your next handcrafted bedsheet order
                 </div>
               </div>
+              <div style="background-color:#FAF6F0;border:1px solid #DEC89B;border-radius:12px;padding:14px 16px;margin-top:16px;">
+                <p style="margin:0 0 6px;font-size:11px;font-weight:700;color:#70252D;text-transform:uppercase;letter-spacing:0.06em;">
+                  🛡️ Customer Trust &amp; Fraud Prevention Notice
+                </p>
+                <p style="margin:0 0 6px;font-size:12px;color:#4A3531;line-height:1.55;">
+                  Shop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at <a href="https://wa.me/917838625915" style="color:#8C2E46;font-weight:700;text-decoration:underline;">+91 78386 25915</a> | Verify All Payment &amp; Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.
+                </p>
+                <p style="margin:0;font-size:11px;color:#8C2E46;font-weight:700;">
+                  🔒 Security Policy: Cotton Nest will never request your UPI PIN, banking password or payment OTP.
+                </p>
+              </div>
               <div style="border-top:1px solid #EAE2D5;padding-top:20px;margin-top:20px;">
                 <p style="margin:0;font-size:14px;color:#2C2420;font-weight:600;">Thank you,</p>
                 <p style="margin:4px 0 0;font-size:14px;color:#8C2E46;font-weight:600;">Team Cotton Nest</p>
@@ -225,7 +236,7 @@ function buildCottonNestInvoiceHtml(payload: InvoiceOrderPayload): string {
                 Cotton Nest Atelier · Sector 46, Gurgaon, Haryana
               </p>
               <p style="margin:0;font-size:11px;color:#A89890;line-height:1.5;">
-                100% Breathable Pure Cotton · Handcrafted in India · Helpline: +91 7838625915
+                100% Breathable Pure Cotton · Handcrafted in India · Official Owner WhatsApp: <a href="https://wa.me/917838625915" style="color:#8C2E46;font-weight:600;">+91 78386 25915</a>
               </p>
             </td>
           </tr>
@@ -240,7 +251,7 @@ function buildCottonNestInvoiceHtml(payload: InvoiceOrderPayload): string {
 function buildCottonNestInvoiceText(payload: InvoiceOrderPayload): string {
   const refId = payload.orderId.startsWith('CN-') ? payload.orderId : `CN-${payload.orderId}`;
   const finalTotal = Number(payload.finalTotal) || 0;
-  return `COTTON NEST - OFFICIAL SALE INVOICE\nSALE INVOICE NUMBER: #${refId}\nCustomer: ${payload.customerName}\nTotal Amount: ₹${finalTotal.toLocaleString('en-IN')}\nStatus: Confirmed by Cotton Nest Atelier\n\nThank you,\nTeam Cotton Nest`;
+  return `COTTON NEST - OFFICIAL SALE INVOICE\nSALE INVOICE NUMBER: #${refId}\nCustomer: ${payload.customerName}\nTotal Amount: ₹${finalTotal.toLocaleString('en-IN')}\nStatus: Confirmed by Cotton Nest Atelier\n\nCUSTOMER TRUST & FRAUD PREVENTION NOTICE:\nShop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at +91 78386 25915 (https://wa.me/917838625915) | Verify All Payment & Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.\nSecurity Policy: Cotton Nest will never request your UPI PIN, banking password or payment OTP.\n\nThank you,\nTeam Cotton Nest`;
 }
 
 export default async function handler(req: any, res: any) {

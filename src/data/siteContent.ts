@@ -210,6 +210,12 @@ Nothing in this policy restricts customers' statutory rights under applicable co
 9. Nest Points have no independent cash value and cannot be redeemed outside the Cotton Nest website.
 10. Cotton Nest reserves the right to modify or discontinue the loyalty programme with reasonable notice.
 
+🛡️ *CUSTOMER TRUST, PAYMENT VERIFICATION & FRAUD PREVENTION DISCLAIMER*
+• *Shop with Confidence:* For EVERY New or Repeat Order, Contact Our Official Owner ONLY at *+91 78386 25915* (https://wa.me/917838625915) to verify all payment and shipment details.
+• *Unauthorized Numbers & UPI IDs:* Never transfer money to unauthorized numbers or UPI IDs.
+• *Strict Security Warning (UPI PIN, Password & OTP):* Cotton Nest will never request your UPI PIN, banking password or payment OTP under any circumstances.
+• *Liability Disclaimer:* Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.
+
 💖 *Thank you for shopping with Cotton Nest!*
 *Feel the Softness. 🌸*`,
 };
@@ -300,6 +306,12 @@ const UPDATED_LOYALTY_TC_BLOCK = `🎁 *LOYALTY REWARDS & NEST POINTS TERMS*
 9. Nest Points have no independent cash value and cannot be redeemed outside the Cotton Nest website.
 10. Cotton Nest reserves the right to modify or discontinue the loyalty programme with reasonable notice.`;
 
+const UPDATED_FRAUD_PREVENTION_TC_BLOCK = `🛡️ *CUSTOMER TRUST, PAYMENT VERIFICATION & FRAUD PREVENTION DISCLAIMER*
+• *Shop with Confidence:* For EVERY New or Repeat Order, Contact Our Official Owner ONLY at *+91 78386 25915* (https://wa.me/917838625915) to verify all payment and shipment details.
+• *Unauthorized Numbers & UPI IDs:* Never transfer money to unauthorized numbers or UPI IDs.
+• *Strict Security Warning (UPI PIN, Password & OTP):* Cotton Nest will never request your UPI PIN, banking password or payment OTP under any circumstances.
+• *Liability Disclaimer:* Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.`;
+
 export function normalizeShippingInTerms(rawText?: string): string {
   const base = typeof rawText === 'string' && rawText.trim() !== ''
     ? rawText
@@ -324,9 +336,9 @@ export function normalizeShippingInTerms(rawText?: string): string {
   }
 
   // Replace legacy loyalty block or normalize with the authoritative block including the 10 redemption terms
-  if (/🎁\s*\*?LOYALTY REWARDS[\s\S]*?(?=\n\s*💖|$)/i.test(normalized)) {
+  if (/🎁\s*\*?LOYALTY REWARDS[\s\S]*?(?=\n\s*(?:🛡️\s*\*?CUSTOMER TRUST|💖)|$)/i.test(normalized)) {
     normalized = normalized.replace(
-      /🎁\s*\*?LOYALTY REWARDS[\s\S]*?(?=\n\s*💖|$)/i,
+      /🎁\s*\*?LOYALTY REWARDS[\s\S]*?(?=\n\s*(?:🛡️\s*\*?CUSTOMER TRUST|💖)|$)/i,
       UPDATED_LOYALTY_TC_BLOCK
     );
   } else if (
@@ -336,6 +348,17 @@ export function normalizeShippingInTerms(rawText?: string): string {
     normalized = normalized.replace(
       /(?=\n\s*💖|$)/i,
       `\n\n${UPDATED_LOYALTY_TC_BLOCK}\n\n`
+    );
+  }
+
+  // Ensure the Customer Trust, Payment Verification & Fraud Prevention Disclaimer is included
+  if (
+    (!rawText || rawText.length > 200) &&
+    !normalized.includes('CUSTOMER TRUST, PAYMENT VERIFICATION & FRAUD PREVENTION DISCLAIMER')
+  ) {
+    normalized = normalized.replace(
+      /(?=\n\s*💖|$)/i,
+      `\n\n${UPDATED_FRAUD_PREVENTION_TC_BLOCK}\n\n`
     );
   }
 

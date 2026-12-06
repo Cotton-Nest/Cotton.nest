@@ -19,6 +19,8 @@ import { COMPANY_DETAILS } from '../data/products';
 import { formatRupeeAmount } from '../data/welcomeOffer';
 import { getCloudinaryLogoSrcSet, getCloudinaryLogoUrl } from '../utils/imageUrl';
 import { OptimizedPicture } from './OptimizedPicture';
+import { FraudDisclaimerNotice } from './CustomerTrustBanner';
+import { OFFICIAL_OWNER_PHONE_DISPLAY, OFFICIAL_OWNER_WHATSAPP_URL } from '../data/fraudPrevention';
 
 interface InvoiceModalProps {
   order: Order | null;
@@ -106,8 +108,12 @@ export function buildOrderGmailUrl(order: Order): string {
   }
 
   lines.push(`====================================================`);
+  lines.push(`CUSTOMER TRUST & FRAUD PREVENTION NOTICE:`);
+  lines.push(`Shop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at +91 78386 25915 (${OFFICIAL_OWNER_WHATSAPP_URL}) | Verify All Payment & Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.`);
+  lines.push(`Security Policy: Cotton Nest will never request your UPI PIN, banking password or payment OTP.`);
+  lines.push(`====================================================`);
   lines.push(`Atelier Address: ${COMPANY_DETAILS.address}`);
-  lines.push(`Founder WhatsApp & Helpline: +91 7838625915`);
+  lines.push(`Founder WhatsApp & Helpline: ${OFFICIAL_OWNER_PHONE_DISPLAY} (${OFFICIAL_OWNER_WHATSAPP_URL})`);
   lines.push(`Official Gmail: adityaa.451485@gmail.com`);
 
   const body = lines.join('\n');
@@ -492,13 +498,24 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               </div>
             </div>
 
+            {/* Customer Trust & Fraud Prevention Disclaimer on Invoice */}
+            <FraudDisclaimerNotice variant="invoice" />
+
             {/* Footer Reassurance */}
             <div className="border-t border-[#EAE2D5] pt-4 text-center text-[11px] text-[#7A6458] space-y-1">
               <p className="font-semibold text-[#2C2420]">
                 Thank you for supporting handcrafted pure cotton bedding!
               </p>
               <p>
-                Cotton Nest Bedding Studio · Sector 46, Gurgaon, Haryana – 122003 · WhatsApp Helpline: +91 7838625915
+                Cotton Nest Bedding Studio · Sector 46, Gurgaon, Haryana – 122003 · Official WhatsApp:{' '}
+                <a
+                  href={OFFICIAL_OWNER_WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#8C2E46] underline underline-offset-2"
+                >
+                  {OFFICIAL_OWNER_PHONE_DISPLAY}
+                </a>
               </p>
             </div>
           </div>

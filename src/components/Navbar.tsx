@@ -9,6 +9,7 @@ import { SeasonalConfig, getNavbarCampaigns } from '../data/seasonal';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PWAInstallButton } from './PWAInstallPrompt';
 import { getCloudinaryLogoSrcSet, getCloudinaryLogoUrl } from '../utils/imageUrl';
+import { CustomerTrustBanner } from './CustomerTrustBanner';
 
 interface NavbarProps {
   activeTab: 'home' | 'catalogue' | 'seasonal' | 'story' | 'store' | 'orders' | 'tc' | 'reviews' | 'analytics';
@@ -91,6 +92,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
+      {/* Customer Trust & Fraud Prevention Running Banner */}
+      <CustomerTrustBanner />
+
       {/* Top Announcement Bar */}
       {content?.announcement?.enabled !== false && (
         <aside

@@ -16,6 +16,12 @@ import {
   RETURN_EXCHANGE_POLICY_PATH,
   RETURN_EXCHANGE_POLICY_POINTS,
 } from '../data/returnExchangePolicy';
+import {
+  OFFICIAL_OWNER_PHONE_DISPLAY,
+  OFFICIAL_OWNER_WHATSAPP_URL,
+  TRUST_BANNER_MESSAGE,
+  FRAUD_PREVENTION_PIN_OTP_NOTICE,
+} from '../data/fraudPrevention';
 
 test('isVideoMedia identifies video URLs, Cloudinary video paths, and data URIs accurately', () => {
   assert.equal(isVideoMedia('https://res.cloudinary.com/demo/video/upload/v1/sample.mp4'), true);
@@ -163,6 +169,25 @@ test('Shared Return & Exchange product policy configuration matches required rul
   assert.equal(combined.toLowerCase().includes('free returns'), false);
   assert.equal(combined.toLowerCase().includes('easy returns'), false);
   assert.equal(combined.toLowerCase().includes('7-day return policy'), false);
+});
+
+test('Customer Trust & Fraud Prevention banner and disclaimer include official WhatsApp link and UPI PIN/password/OTP security warning', () => {
+  assert.equal(OFFICIAL_OWNER_PHONE_DISPLAY, '+91 78386 25915');
+  assert.equal(OFFICIAL_OWNER_WHATSAPP_URL, 'https://wa.me/917838625915');
+  assert.equal(
+    TRUST_BANNER_MESSAGE,
+    'Shop with Confidence | For EVERY New or Repeat Order, Contact Our Official Owner ONLY at +91 78386 25915 | Verify All Payment & Shipment Details | Never Transfer Money to Unauthorized Numbers or UPI IDs | Cotton Nest Will Not Be Responsible for Losses Arising from Unauthorized Transactions or Third-Party Fraud, Except Where Legally Liable.'
+  );
+  assert.equal(
+    FRAUD_PREVENTION_PIN_OTP_NOTICE,
+    'Cotton Nest will never request your UPI PIN, banking password or payment OTP.'
+  );
+
+  const tc = INITIAL_SITE_CONTENT.termsAndConditions;
+  assert.equal(tc.includes('CUSTOMER TRUST, PAYMENT VERIFICATION & FRAUD PREVENTION DISCLAIMER'), true);
+  assert.equal(tc.includes('+91 78386 25915'), true);
+  assert.equal(tc.includes('https://wa.me/917838625915'), true);
+  assert.equal(tc.includes('Cotton Nest will never request your UPI PIN, banking password or payment OTP'), true);
 });
 
 

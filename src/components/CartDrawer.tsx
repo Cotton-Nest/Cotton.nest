@@ -58,6 +58,8 @@ import { CustomerProfile, saveCurrentCustomerProfile } from '../data/wishlist';
 import { InvoiceModal, buildOrderGmailUrl } from './InvoiceModal';
 import { PincodeAddressFields } from './PincodeAddressFields';
 import { isValidIndianPincodeFormat, sanitizePincodeInput } from '../services/pincodeLookup';
+import { FraudDisclaimerNotice } from './CustomerTrustBanner';
+import { OFFICIAL_OWNER_PHONE_DISPLAY, OFFICIAL_OWNER_WHATSAPP_URL } from '../data/fraudPrevention';
 
 interface SwipeableCartItemProps {
   onRemove: () => void;
@@ -2412,16 +2414,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   )}
                 </div>
 
-                {/* Direct WhatsApp Ordering Reassurance (No COD/UPI) */}
+                {/* Direct WhatsApp Ordering & Payment Instructions */}
                 <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-900 space-y-1.5">
-                  <div className="flex items-center gap-2 font-semibold text-emerald-950">
-                    <MessageCircle className="w-4 h-4 text-emerald-700 shrink-0" />
-                    <span>Direct WhatsApp Order &amp; Dispatch</span>
+                  <div className="flex items-center justify-between gap-2 font-semibold text-emerald-950">
+                    <span className="flex items-center gap-2">
+                      <MessageCircle className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span>Direct WhatsApp Order, Payment &amp; Dispatch Instructions</span>
+                    </span>
                   </div>
                   <p className="text-[11px] text-emerald-800 leading-relaxed">
-                    Clicking the button below directly opens WhatsApp with your bedsheets list and address pre-filled. Our founder confirms your order, answers any queries, and arranges prompt delivery from our Sector 46 Gurgaon Atelier.
+                    Clicking the button below directly opens WhatsApp with your bedsheets list and address pre-filled. Please verify product availability, payment QR/UPI details, and dispatch exclusively with our Official Owner at{' '}
+                    <a
+                      href={OFFICIAL_OWNER_WHATSAPP_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-emerald-950 underline underline-offset-2 hover:text-emerald-700"
+                    >
+                      {OFFICIAL_OWNER_PHONE_DISPLAY}
+                    </a>
+                    .
                   </p>
                 </div>
+
+                {/* Official Customer Trust & Fraud Prevention Disclaimer */}
+                <FraudDisclaimerNotice variant="payment" />
               </div>
             </motion.form>
           )}
@@ -2507,6 +2523,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </>
                 )}
               </div>
+
+              {/* Customer Trust & Fraud Prevention Disclaimer on Order Confirmation */}
+              <FraudDisclaimerNotice variant="confirmation" className="text-left" />
 
               {/* Sale Invoice Section: Hidden until order is confirmed */}
               {(() => {

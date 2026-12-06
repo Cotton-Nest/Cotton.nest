@@ -32,6 +32,7 @@ import { getUserOrders, subscribeUserOrders, getSingleOrder, updateOrderStatus }
 import { normalizePhoneDigits } from '../data/complaints';
 import { OrderComplaintSection } from './OrderComplaintSection';
 import { InvoiceModal, buildOrderGmailUrl } from './InvoiceModal';
+import { FraudDisclaimerNotice } from './CustomerTrustBanner';
 
 interface LiveOrdersViewProps {
   onExploreCatalogue: () => void;
@@ -1126,6 +1127,9 @@ export const LiveOrdersView: React.FC<LiveOrdersViewProps> = ({
                       </div>
 
                     </div>
+
+                    {/* Customer Trust & Fraud Prevention Disclaimer */}
+                    <FraudDisclaimerNotice variant="confirmation" />
 
                     {/* TIMELINE AUDIT HISTORY */}
                     {currentSelectedOrder.timeline && currentSelectedOrder.timeline.length > 0 && (
