@@ -769,8 +769,11 @@ export const CatalogueView: React.FC<CatalogueViewProps> = ({
 
         {/* Frozen (Sticky) Top Filter & Category Bar */}
         <div
-          className="sticky top-16 sm:top-18 z-30 -mx-3 px-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2.5 mb-4 border-b border-[#EAE2D5] shadow-2xs transition-colors"
-          style={{ backgroundColor: 'var(--color-background, #FAF7F2)' }}
+          className="sticky z-30 -mx-3 px-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 py-2.5 mb-4 border-b border-[#EAE2D5] shadow-2xs transition-colors"
+          style={{
+            backgroundColor: 'var(--color-background, #FAF7F2)',
+            top: 'calc(var(--trust-banner-height, 36px) + 4rem)',
+          }}
         >
           {/* 1. Category Navigation with Distinct Icons */}
           <div className="mb-2">

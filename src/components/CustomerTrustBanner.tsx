@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { ShieldCheck, MessageCircle, Lock } from 'lucide-react';
 import {
   OFFICIAL_OWNER_PHONE_DISPLAY,
@@ -6,7 +6,59 @@ import {
   FRAUD_PREVENTION_PIN_OTP_NOTICE,
 } from '../data/fraudPrevention';
 
-export const CustomerTrustBanner: React.FC = () => {
+interface CustomerTrustBannerProps {
+  onHeightChange?: (height: number) => void;
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+export const CustomerTrustBanner: React.FC<CustomerTrustBannerProps> = ({
+  onHeightChange,
+}) => {
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = bannerRef.current;
+    if (!el || typeof window === 'undefined') return;
+
+    const syncBannerHeight = () => {
+      const rect = el.getBoundingClientRect();
+      const measured = Math.max(32, Math.round(rect.height || el.offsetHeight || 36));
+      document.documentElement.style.setProperty('--trust-banner-height', `${measured}px`);
+      if (onHeightChange) {
+        onHeightChange(measured);
+      }
+    };
+
+    syncBannerHeight();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        syncBannerHeight();
+      });
+      observer.observe(el);
+    }
+
+    window.addEventListener('resize', syncBannerHeight, { passive: true });
+    window.addEventListener('orientationchange', syncBannerHeight, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncBannerHeight);
+    }
+
+    return () => {
+      if (observer) {
+        observer.disconnect();
+      }
+      window.removeEventListener('resize', syncBannerHeight);
+      window.removeEventListener('orientationchange', syncBannerHeight);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', syncBannerHeight);
+      }
+    };
+  }, [onHeightChange]);
+
   const renderMarqueeItem = (keyPrefix: string) => (
     <span
       key={keyPrefix}
@@ -44,14 +96,20 @@ export const CustomerTrustBanner: React.FC = () => {
 
   return (
     <div
+      ref={bannerRef}
       role="region"
       aria-label="Customer Trust and Fraud Prevention Notice"
-      className="bg-[#5E1924] text-[#FAF7F2] border-b border-[#C5A059]/30 relative z-40 overflow-hidden"
+      className="sticky top-0 z-[45] w-full max-w-full bg-[#5E1924] text-[#FAF7F2] border-b border-[#C5A059]/30 overflow-hidden shadow-xs"
+      style={{
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+      <div className="max-w-7xl mx-auto flex items-center justify-between min-h-[34px] sm:min-h-[36px]">
         {/* Scrolling Marquee Area */}
-        <div className="relative flex-1 overflow-hidden py-1.5 sm:py-2 mask-trust-banner">
-          <div className="flex w-max animate-trust-marquee hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
+        <div className="relative flex-1 min-w-0 overflow-hidden py-1.5 sm:py-2 mask-trust-banner">
+          <div className="flex w-max animate-trust-marquee will-change-transform hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
             {renderMarqueeItem('copy-1')}
             {renderMarqueeItem('copy-2')}
           </div>
@@ -67,7 +125,7 @@ export const CustomerTrustBanner: React.FC = () => {
             title={`Chat with Official Owner on WhatsApp (${OFFICIAL_OWNER_PHONE_DISPLAY})`}
           >
             <MessageCircle className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
-            <span className="hidden xs:inline">Official WhatsApp:</span>
+            <span className="hidden sm:inline">Official WhatsApp:</span>
             <span>{OFFICIAL_OWNER_PHONE_DISPLAY}</span>
           </a>
         </div>

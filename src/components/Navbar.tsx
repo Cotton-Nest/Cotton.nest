@@ -65,6 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = React.useState(false);
   const [mobileUserDropdownOpen, setMobileUserDropdownOpen] = React.useState(false);
+  const [trustBannerHeight, setTrustBannerHeight] = React.useState<number>(36);
   const { user, isAuthenticated, logout, loginWithGoogle, isOwner } = useAuth();
   const isAdmin = Boolean(isOwnerMode || isOwner || (user?.email && isOwnerEmail(user.email)));
   const { pointsBalance, pointsRupeesValue, openLoyaltyModal } = useLoyalty();
@@ -93,13 +94,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Customer Trust & Fraud Prevention Running Banner */}
-      <CustomerTrustBanner />
+      <CustomerTrustBanner onHeightChange={setTrustBannerHeight} />
 
       {/* Top Announcement Bar */}
       {content?.announcement?.enabled !== false && (
         <aside
           aria-label="Announcement"
-          className="relative z-40 border-b border-[#EAE2D5] text-xs py-1.5 px-4 text-center transition-colors bg-[#FAF7F2]"
+          className="relative z-30 border-b border-[#EAE2D5] text-xs py-1.5 px-4 text-center transition-colors bg-[#FAF7F2]"
           style={{
             color: 'var(--color-text-secondary, #7A6458)',
           }}
@@ -125,7 +126,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       )}
 
       {/* Main Header with Apple Liquid Glass */}
-      <header className="sticky top-0 z-40 liquid-glass-nav transition-all">
+      <header
+        className="sticky z-40 liquid-glass-nav transition-[background-color,border-color,box-shadow] duration-200"
+        style={{
+          top: trustBannerHeight > 0 ? `${trustBannerHeight}px` : 'var(--trust-banner-height, 36px)',
+        }}
+      >
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-2 h-16 flex items-center justify-between gap-2">
           
           {/* Zone 1: Logo and Brand Name */}

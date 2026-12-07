@@ -23,6 +23,7 @@
   --glass-card-opacity: 0.42;
   --glass-border-opacity: 0.84;
   --glass-blur: 28px;
+  --trust-banner-height: 36px;
 }
 
 @theme {
@@ -68,6 +69,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
 }
 
 body {
@@ -76,7 +78,7 @@ body {
   color: var(--color-text, #1E1612);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -261,7 +263,7 @@ textarea {
   border: 1px solid rgba(197, 160, 89, 0.25);
 }
 
-/* Respect user reduced motion preferences */
+/* Respect user reduced motion preferences while keeping the mandatory safety marquee scrolling */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -273,6 +275,9 @@ textarea {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-trust-marquee {
+    animation: trust-marquee 42s linear infinite !important;
   }
 }
 
