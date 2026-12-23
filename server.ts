@@ -83,6 +83,12 @@ import {
   computeCustomerReferralSummary,
   computeAdminReferralSummary,
 } from './src/data/referrals.ts';
+import { registerEmailCampaignRoutes } from './api/email-campaigns.ts';
+import type {
+  ManualEmailCampaign,
+  MarketingConsentRecord,
+  SuppressionRecord,
+} from './src/data/manualEmail.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -125,6 +131,9 @@ interface StoreDatabase {
   birthdayRewardTransactions?: BirthdayRewardTransaction[];
   referralRewardsConfig?: ReferralRewardsConfig;
   referrals?: Record<string, ReferralRecord>;
+  emailCampaigns?: ManualEmailCampaign[];
+  emailMarketingConsent?: Record<string, MarketingConsentRecord>;
+  emailSuppressionList?: Record<string, SuppressionRecord>;
 }
 
 function initDatabase(): StoreDatabase {
@@ -4883,6 +4892,10 @@ async function startServer() {
       },
     });
   });
+
+  /* ------------------- PROMOTIONAL EMAIL CAMPAIGNS (ADMIN ONLY) ------------------- */
+
+  registerEmailCampaignRoutes(app, () => db, saveDatabase);
 
   /* ------------------- SEO SITEMAP & ROBOTS.TXT ------------------- */
 

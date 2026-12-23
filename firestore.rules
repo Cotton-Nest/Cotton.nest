@@ -478,5 +478,19 @@ service cloud.firestore {
       );
       allow delete: if isValidId(referredUid) && isOwnerOrAdmin();
     }
+
+    // Promotional Email Campaigns, Consent & Suppression Lists (Owner/Admin Only)
+    // Kept strictly separate from transactional order/invoice emails.
+    match /email_campaigns/{campaignId} {
+      allow read, write: if isValidId(campaignId) && isOwnerOrAdmin();
+    }
+
+    match /email_marketing_consent/{emailKey} {
+      allow read, write: if isValidId(emailKey) && isOwnerOrAdmin();
+    }
+
+    match /email_suppression/{emailKey} {
+      allow read, write: if isValidId(emailKey) && isOwnerOrAdmin();
+    }
   }
 }

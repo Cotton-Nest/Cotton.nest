@@ -2894,7 +2894,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796629691526
+      "updatedAt": 1798008885929
     },
     "email_saurabh.451485@gmail.com": {
       "id": "email_saurabh.451485@gmail.com",
@@ -2908,7 +2908,7 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796629691684
+      "updatedAt": 1798008885707
     },
     "y1rxtxbslayv453hafazltb2ion1": {
       "id": "y1rxtxbslayv453hafazltb2ion1",
@@ -2964,10 +2964,80 @@
       "referralPointsEarned": 0,
       "referralCode": "NEST-SAUR307",
       "referralCount": 0,
-      "updatedAt": 1796629691851
+      "updatedAt": 1798008885994
+    },
+    "guest_default_wallet": {
+      "id": "guest_default_wallet",
+      "pointsBalance": 925,
+      "lifetimeEarned": 925,
+      "lifetimeSpent": 0,
+      "referralPointsEarned": 0,
+      "referralCode": "NEST-GUES346",
+      "referralCount": 0,
+      "updatedAt": 1798008556843
     }
   },
   "loyaltyTransactions": [
+    {
+      "id": "tx_earn_CN-362076_guest_default_wallet_1798007975370",
+      "accountId": "guest_default_wallet",
+      "orderId": "CN-362076",
+      "type": "earned",
+      "points": 65,
+      "amountInr": 1350,
+      "description": "Earned on Delivered Order #CN-362076 (5 pts / ₹100)",
+      "createdAt": 1794158271286,
+      "expiresAt": 1829543975370,
+      "status": "credited"
+    },
+    {
+      "id": "tx_earn_CN-366677_guest_default_wallet_1798007975370",
+      "accountId": "guest_default_wallet",
+      "orderId": "CN-366677",
+      "type": "earned",
+      "points": 55,
+      "amountInr": 1110,
+      "description": "Earned on Delivered Order #CN-366677 (5 pts / ₹100)",
+      "createdAt": 1794191998317,
+      "expiresAt": 1829543975370,
+      "status": "credited"
+    },
+    {
+      "id": "tx_earn_CN-516150_guest_default_wallet_1798007975370",
+      "accountId": "guest_default_wallet",
+      "orderId": "CN-516150",
+      "type": "earned",
+      "points": 65,
+      "amountInr": 1350,
+      "description": "Earned on Delivered Order #CN-516150 (5 pts / ₹100)",
+      "createdAt": 1794208240888,
+      "expiresAt": 1829543975370,
+      "status": "credited"
+    },
+    {
+      "id": "tx_earn_CN-169941_guest_default_wallet_1798007975370",
+      "accountId": "guest_default_wallet",
+      "orderId": "CN-169941",
+      "type": "earned",
+      "points": 270,
+      "amountInr": 5400,
+      "description": "Earned on Delivered Order #CN-169941 (5 pts / ₹100)",
+      "createdAt": 1794215377520,
+      "expiresAt": 1829543975370,
+      "status": "credited"
+    },
+    {
+      "id": "tx_earn_CN-860881_guest_default_wallet_1798007975370",
+      "accountId": "guest_default_wallet",
+      "orderId": "CN-860881",
+      "type": "earned",
+      "points": 470,
+      "amountInr": 9450,
+      "description": "Earned on Delivered Order #CN-860881 (5 pts / ₹100)",
+      "createdAt": 1794215721845,
+      "expiresAt": 1829543975370,
+      "status": "credited"
+    },
     {
       "id": "tx_redeem_CN-860881_phone_7838625915",
       "accountId": "phone_7838625915",
@@ -3289,17 +3359,17 @@
       "avatar": "https://lh3.googleusercontent.com/a/ACg8ocInMkBhGmos4xM1_rcfD04ZlMKqrho7Kf7grJkvCUfhhifi1e73=s96-c",
       "authProvider": "google",
       "accountCreatedAt": 1794232460968,
-      "lastLoginAt": 1796553176552,
-      "lastActiveAt": 1796629557993,
-      "totalSessions": 28,
-      "totalTimeSpentSeconds": 29055,
-      "averageSessionDurationSeconds": 1038,
-      "totalPagesVisited": 57,
+      "lastLoginAt": 1798007798993,
+      "lastActiveAt": 1798008837854,
+      "totalSessions": 29,
+      "totalTimeSpentSeconds": 30048,
+      "averageSessionDurationSeconds": 1036,
+      "totalPagesVisited": 59,
       "pageVisitCounts": {
-        "Home Showcase": 30,
+        "Home Showcase": 31,
         "Admin Analytics": 1,
         "Terms & Privacy Policy": 3,
-        "Bedsheet Catalogue": 21,
+        "Bedsheet Catalogue": 22,
         "Boutique Store Locator": 1,
         "Customer Reviews": 1
       },
@@ -3413,10 +3483,25 @@
       },
       "sessions": [
         {
+          "sessionId": "sess_1798007798993_jjgl5",
+          "loginAt": 1798007798993,
+          "lastActiveAt": 1798008837854,
+          "durationSeconds": 926,
+          "pagesVisited": [
+            "Home Showcase",
+            "Bedsheet Catalogue"
+          ],
+          "productsViewedCount": 0,
+          "deviceType": "Desktop",
+          "os": "Windows 10/11",
+          "browser": "Google Chrome",
+          "screenResolution": "1536x864"
+        },
+        {
           "sessionId": "sess_1796553176552_v41ct",
           "loginAt": 1796553176552,
-          "lastActiveAt": 1796629557993,
-          "durationSeconds": 338,
+          "lastActiveAt": 1796629799697,
+          "durationSeconds": 405,
           "pagesVisited": [
             "Home Showcase"
           ],
@@ -3822,6 +3907,28 @@
         }
       ],
       "timeline": [
+        {
+          "type": "page_view",
+          "label": "Visited Bedsheet Catalogue",
+          "page": "Bedsheet Catalogue",
+          "sessionId": "sess_1798007798993_jjgl5",
+          "timestamp": 1798008626828,
+          "id": "evt_1798008626828_hcfrt"
+        },
+        {
+          "type": "login",
+          "label": "User signed in (Google Chrome on Windows 10/11)",
+          "sessionId": "sess_1798007798993_jjgl5",
+          "timestamp": 1798007798993,
+          "id": "evt_1798007798993_o9m37"
+        },
+        {
+          "type": "session_end",
+          "label": "User left website",
+          "sessionId": "sess_1796553176552_v41ct",
+          "timestamp": 1796629799693,
+          "id": "evt_1796629799693_j4cp1"
+        },
         {
           "type": "session_end",
           "label": "User left website",
@@ -4626,7 +4733,7 @@
           "id": "evt_1794232460968_i8e0j"
         }
       ],
-      "updatedAt": 1796629558939,
+      "updatedAt": 1798008834598,
       "lastLogoutAt": 1794285339677
     }
   },

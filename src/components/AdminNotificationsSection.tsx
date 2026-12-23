@@ -22,8 +22,12 @@ import {
   Megaphone,
   Users,
   Check,
-  UserCheck
+  UserCheck,
+  Mail,
 } from 'lucide-react';
+import { collection, getDocs, limit, query } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import type { RegisteredCustomerProfileInput } from '../data/manualEmail';
 import { BedsheetProduct } from '../data/products';
 import { Order } from '../data/orders';
 import { ProductReview } from '../data/reviews';
@@ -39,6 +43,8 @@ import {
   getWishlistNotificationHistoryApi,
   WishlistNotificationSettings,
 } from '../services/api';
+import { AdminWinBackSection } from './AdminWinBackSection';
+import { AdminManualEmailSection } from './AdminManualEmailSection';
 
 interface AdminNotificationsSectionProps {
   products: BedsheetProduct[];
@@ -57,7 +63,7 @@ export const AdminNotificationsSection: React.FC<AdminNotificationsSectionProps>
   onUpdateProductStock,
   onToast,
 }) => {
-  const [filter, setFilter] = useState<'all' | 'push' | 'inventory' | 'orders' | 'reviews' | 'wishlist-settings'>('push');
+  const [filter, setFilter] = useState<'all' | 'push' | 'winback' | 'manual-email' | 'inventory' | 'orders' | 'reviews' | 'wishlist-settings'>('push');
   const [isTestingPush, setIsTestingPush] = useState(false);
   const [wishlistSettings, setWishlistSettings] = useState<WishlistNotificationSettings>({
     enabled: true,
@@ -83,6 +89,9 @@ export const AdminNotificationsSection: React.FC<AdminNotificationsSectionProps>
   const [isPushing, setIsPushing] = useState<boolean>(false);
   const [sentNotifications, setSentNotifications] = useState<AppNotification[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(false);
+  const [registeredUsers, setRegisteredUsers] = useState<RegisteredCustomerProfileInput[]>([]);
+  const [hasLoadedRegisteredUsers, setHasLoadedRegisteredUsers] = useState<boolean>(false);
+  const [isLoadingRegisteredUsers, setIsLoadingRegisteredUsers] = useState<boolean>(false);
 
   // 1. Inventory alerts
   const outOfStockProducts = products.filter(
@@ -119,6 +128,50 @@ export const AdminNotificationsSection: React.FC<AdminNotificationsSectionProps>
     getWishlistNotificationSettingsApi().then(setWishlistSettings).catch(() => {});
     getWishlistNotificationHistoryApi().then(setWishlistHistoriesMap).catch(() => {});
   }, []);
+
+  // Load real customer profiles from Firestore customer_activity once when email tabs are opened
+  useEffect(() => {
+    if ((filter !== 'manual-email' && filter !== 'winback') || hasLoadedRegisteredUsers) {
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingRegisteredUsers(true);
+    const loadProfiles = async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'customer_activity'), limit(500)));
+        if (cancelled) return;
+        const profiles: RegisteredCustomerProfileInput[] = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as any;
+          if (data && typeof data.email === 'string' && data.email.trim()) {
+            profiles.push({
+              id: data.uid || docSnap.id,
+              name: typeof data.customerName === 'string' ? data.customerName : undefined,
+              email: data.email,
+              phone: typeof data.phone === 'string' ? data.phone : undefined,
+              createdAt: typeof data.accountCreatedAt === 'number' ? data.accountCreatedAt : undefined,
+            });
+          }
+        });
+        setRegisteredUsers(profiles);
+      } catch (err) {
+        try {
+          handleFirestoreError(err, OperationType.LIST, 'customer_activity');
+        } catch {
+          // Non-fatal fallback: email tabs can still operate using order records
+        }
+      } finally {
+        if (!cancelled) {
+          setHasLoadedRegisteredUsers(true);
+          setIsLoadingRegisteredUsers(false);
+        }
+      }
+    };
+    loadProfiles();
+    return () => {
+      cancelled = true;
+    };
+  }, [filter, hasLoadedRegisteredUsers]);
 
   const handleSaveWishlistSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -374,6 +427,32 @@ export const AdminNotificationsSection: React.FC<AdminNotificationsSectionProps>
 
         <button
           type="button"
+          onClick={() => setFilter('winback')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            filter === 'winback'
+              ? 'bg-[#70252D] text-white'
+              : 'text-[#6B5D55] hover:text-[#2C2420] hover:bg-stone-100'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <span>Win-Back Campaigns</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilter('manual-email')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            filter === 'manual-email'
+              ? 'bg-[#70252D] text-white'
+              : 'text-[#6B5D55] hover:text-[#2C2420] hover:bg-stone-100'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5 text-rose-500" />
+          <span>Manual Email Campaigns</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setFilter('wishlist-settings')}
           className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
             filter === 'wishlist-settings'
@@ -385,6 +464,27 @@ export const AdminNotificationsSection: React.FC<AdminNotificationsSectionProps>
           <span>Wishlist Notification Settings</span>
         </button>
       </div>
+
+      {/* WIN-BACK CAMPAIGNS SECTION */}
+      {filter === 'winback' && (
+        <AdminWinBackSection
+          products={products}
+          orders={orders}
+          registeredUsers={registeredUsers}
+          onToast={onToast}
+        />
+      )}
+
+      {/* MANUAL EMAIL CAMPAIGNS SECTION */}
+      {filter === 'manual-email' && (
+        <AdminManualEmailSection
+          products={products}
+          orders={orders}
+          registeredUsers={registeredUsers}
+          isLoadingProfiles={isLoadingRegisteredUsers}
+          onToast={onToast}
+        />
+      )}
 
       {/* PUSH NOTIFICATION COMPOSER & AUTOMATION SECTION */}
       {(filter === 'push' || filter === 'all') && (

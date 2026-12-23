@@ -479,6 +479,18 @@
     "/referrals/{referredUid}": {
       "schema": "ReferralRecord",
       "description": "Per-customer referral registration, order qualification, and reward credit records keyed by referred customer UID"
+    },
+    "/email_campaigns/{campaignId}": {
+      "schema": "ManualEmailCampaign",
+      "description": "Owner-only promotional manual email campaigns, drafts, schedules, and recipient delivery analytics"
+    },
+    "/email_marketing_consent/{emailKey}": {
+      "schema": "MarketingConsentRecord",
+      "description": "Owner-only explicit recorded promotional email opt-in consent ledger"
+    },
+    "/email_suppression/{emailKey}": {
+      "schema": "SuppressionRecord",
+      "description": "Owner-only promotional email unsubscribe and bounce suppression list"
     }
   }
 }
